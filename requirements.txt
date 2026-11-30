@@ -4,4 +4,6 @@ numpy
 streamlit>=1.46
 pydantic>=2.5
 langgraph>=0.2
+langchain-core>=0.3
+langchain-ollama>=0.3
 pytest

@@ -200,6 +200,21 @@ def test_invalid_input_raises(bad):
         PatientDataAgent(use_llm=False).run(bad)
 
 
+def test_unparsable_output_is_retried_once_then_failed(rich_payload):
+    llm = MockLLM("this is not JSON")
+    summary = run(rich_payload, llm=llm, use_llm=True)
+    assert len(llm.calls) == 2  # LCEL .with_retry on OutputParserException
+    assert summary.symptoms.extraction_status == "failed"
+
+
+def test_prompt_sent_to_model_contains_few_shot_examples(rich_payload):
+    llm = MockLLM(GOOD_LLM_RESPONSE)
+    run(rich_payload, llm=llm, use_llm=True)
+    call = llm.calls[0]
+    assert call["n_messages"] == 10  # system + 4 example pairs + patient text
+    assert "Output format" in call["system"] and "source_text" in call["system"]
+
+
 def test_unexpected_llm_exception_propagates(rich_payload):
     llm = MockLLM(error=ZeroDivisionError("bug"))
     with pytest.raises(ZeroDivisionError):

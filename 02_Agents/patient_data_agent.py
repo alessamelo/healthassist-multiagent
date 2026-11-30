@@ -14,8 +14,12 @@ organizes it into a structured clinical context (PatientSummary):
   6. summary text      - template built exclusively from reported values
 
 LLM use is limited to structuring the free-text symptom description, and only
-when such a description exists. Every LLM item must quote an excerpt that is
-present in the user's text; items that cannot be verified are discarded.
+when such a description exists. It runs as a sequential LCEL chain:
+
+    SYMPTOM_EXTRACTION_PROMPT (few-shot) | ChatOllama | JsonOutputParser | verifier
+
+Every LLM item must be schema-valid (SymptomMention) and quote an excerpt that
+is present in the user's text; items that cannot be verified are discarded.
 If Ollama is unavailable, the agent still completes without structured symptoms.
 
 Out of scope: laboratory analysis, evidence retrieval, safety screening,
@@ -28,7 +32,12 @@ import importlib
 import os
 import re
 import unicodedata
-from typing import Any, Dict, List, Optional, Protocol, Tuple
+from typing import Any, Dict, List, Optional, Tuple
+
+from langchain_core.exceptions import OutputParserException
+from langchain_core.output_parsers import JsonOutputParser
+from langchain_core.runnables import Runnable, RunnableLambda, RunnablePassthrough
+from pydantic import ValidationError
 
 _schemas = importlib.import_module("04_Schemas")
 PatientSubmission = _schemas.PatientSubmission
@@ -42,20 +51,17 @@ DataGap = _schemas.DataGap
 SourcedValue = _schemas.SourcedValue
 Provenance = _schemas.Provenance
 ExtractionMethod = _schemas.ExtractionMethod
+SymptomMention = _schemas.SymptomMention
+SymptomExtractionOutput = _schemas.SymptomExtractionOutput
 
 _ollama = importlib.import_module("05_Services.ollama_service")
-OllamaService = _ollama.OllamaService
-OllamaError = _ollama.OllamaError
-OllamaUnavailableError = _ollama.OllamaUnavailableError
+get_chat_model = _ollama.get_chat_model
+classify_llm_error = _ollama.classify_llm_error
+
+SYMPTOM_EXTRACTION_PROMPT = importlib.import_module("02_Agents.prompts").SYMPTOM_EXTRACTION_PROMPT
 
 USE_LLM_ENV = "HEALTHASSIST_USE_LLM"
-
-
-class LLMClient(Protocol):
-    model: str
-
-    def chat_json(self, system: str, user: str, schema: Dict[str, Any]) -> Dict[str, Any]:
-        ...
+LLM_NODE = "symptom_extraction"
 
 
 # ---------------------------------------------------------------------------
@@ -88,42 +94,6 @@ FREQUENCY_RE = re.compile(
 DOSE_RULE = "number followed by a dose unit (mg, mcg, g, mL, IU, units, %)"
 FREQUENCY_RULE = "known frequency expression (e.g. 'twice daily', 'every 8 hours', 'bid')"
 NAME_RULE = "text preceding the dose"
-
-SYMPTOM_SYSTEM_PROMPT = (
-    "You extract symptoms from a patient's own description for a clinical data "
-    "organization tool. Rules:\n"
-    "- Include ONLY symptoms explicitly mentioned in the text.\n"
-    "- For each symptom, copy into source_text the exact words from the text that "
-    "mention it (verbatim, no paraphrasing).\n"
-    "- name: a short label for the symptom using the patient's wording where possible.\n"
-    "- body_site, severity, timing: fill only if explicitly stated in the text, "
-    "otherwise null.\n"
-    "- negated: true only if the text says the symptom is absent (e.g. 'no fever').\n"
-    "- Do NOT add diagnoses, causes, interpretations, or symptoms not in the text.\n"
-    "- If no symptoms are mentioned, return an empty list."
-)
-
-SYMPTOM_JSON_SCHEMA: Dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "symptoms": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string"},
-                    "body_site": {"type": ["string", "null"]},
-                    "severity": {"type": ["string", "null"]},
-                    "timing": {"type": ["string", "null"]},
-                    "negated": {"type": "boolean"},
-                    "source_text": {"type": "string"},
-                },
-                "required": ["name", "negated", "source_text"],
-            },
-        }
-    },
-    "required": ["symptoms"],
-}
 
 MAX_EXTRACTED_SYMPTOMS = 25
 
@@ -184,6 +154,65 @@ def parse_medication(entry: str, field: str) -> MedicationItem:
 
 
 # ---------------------------------------------------------------------------
+# SYMPTOM EXTRACTION CHAIN (LCEL)
+# ---------------------------------------------------------------------------
+def verify_symptoms(raw: Any, description: str) -> Dict[str, Any]:
+    """Verifier step: keep only schema-valid items whose quoted excerpt is in
+    the user's text; drop optional attributes that are not in the text."""
+    notes: List[str] = []
+    candidates = raw.get("symptoms") if isinstance(raw, dict) else None
+    if not isinstance(candidates, list):
+        notes.append("LLM output did not contain a 'symptoms' list.")
+        return {"items": [], "discarded": 0, "notes": notes}
+
+    kept: List[ExtractedSymptom] = []
+    discarded = 0
+    seen = set()
+    for item in candidates[:MAX_EXTRACTED_SYMPTOMS]:
+        try:
+            mention = SymptomMention.model_validate(item)
+        except ValidationError:
+            discarded += 1
+            continue
+        if not _appears_in(mention.source_text, description):
+            discarded += 1
+            continue
+        attrs = {}
+        for key in ("body_site", "severity", "timing"):
+            value = getattr(mention, key)
+            if value is None or not value.strip():
+                continue
+            if _appears_in(value, description):
+                attrs[key] = value.strip()
+            else:
+                notes.append(f"Removed {key} '{value}' for '{mention.name}': "
+                             "not found in the text.")
+        dedupe_key = (_normalize(mention.name), _normalize(mention.source_text))
+        if dedupe_key in seen:
+            continue
+        seen.add(dedupe_key)
+        kept.append(ExtractedSymptom(name=mention.name.strip(), negated=mention.negated,
+                                     source_text=mention.source_text.strip(), **attrs))
+    return {"items": kept, "discarded": discarded, "notes": notes}
+
+
+def build_symptom_extraction_chain(llm) -> Runnable:
+    """prompt | llm | parser (retried once on unparsable output) | verifier.
+
+    Input:  {"description": str}
+    Output: {"items": [ExtractedSymptom], "discarded": int, "notes": [str]}
+    """
+    parser = JsonOutputParser(pydantic_object=SymptomExtractionOutput)
+    prompt = SYMPTOM_EXTRACTION_PROMPT.partial(
+        format_instructions=parser.get_format_instructions())
+    extract = (prompt | llm | parser).with_retry(
+        retry_if_exception_type=(OutputParserException,),
+        stop_after_attempt=2, wait_exponential_jitter=False)
+    return (RunnablePassthrough.assign(raw=extract)
+            | RunnableLambda(lambda x: verify_symptoms(x["raw"], x["description"])))
+
+
+# ---------------------------------------------------------------------------
 # AGENT
 # ---------------------------------------------------------------------------
 class PatientDataAgent:
@@ -191,9 +220,17 @@ class PatientDataAgent:
 
     name = "patient_data_agent"
 
-    def __init__(self, llm: Optional[LLMClient] = None, use_llm: Optional[bool] = None):
+    def __init__(self, llm: Optional[Any] = None, use_llm: Optional[bool] = None,
+                 preset: Optional[str] = None):
+        """
+        llm:     a LangChain chat model; defaults to ChatOllama configured for
+                 the "symptom_extraction" node (05_Services/llm_config.py).
+        use_llm: force LLM use on/off; defaults to HEALTHASSIST_USE_LLM.
+        preset:  override the node's inference preset (experiment E1).
+        """
         self._llm = llm
         self._use_llm = use_llm
+        self._preset = preset
 
     # -- configuration ------------------------------------------------------
     def _llm_enabled(self) -> bool:
@@ -201,9 +238,11 @@ class PatientDataAgent:
             return self._use_llm
         return os.getenv(USE_LLM_ENV, "1").strip().lower() not in ("0", "false", "no", "off")
 
-    def _get_llm(self) -> LLMClient:
+    def _get_llm(self):
         if self._llm is None:
-            self._llm = OllamaService()
+            self._llm = get_chat_model(
+                LLM_NODE, preset=self._preset,
+                output_schema=SymptomExtractionOutput.model_json_schema())
         return self._llm
 
     # -- main ---------------------------------------------------------------
@@ -269,69 +308,30 @@ class PatientDataAgent:
                                        "The reported description is preserved verbatim.")
             return summary, False
 
-        llm = self._get_llm()
+        chain = build_symptom_extraction_chain(self._get_llm())
         try:
-            raw = llm.chat_json(SYMPTOM_SYSTEM_PROMPT,
-                                f"Patient description:\n\"\"\"\n{s.description}\n\"\"\"",
-                                SYMPTOM_JSON_SCHEMA)
-        except OllamaUnavailableError as exc:
-            summary.extraction_status = "unavailable"
-            summary.extraction_note = ("The local language model is not available, so "
-                                       "symptoms were not structured. The reported "
-                                       "description is preserved verbatim.")
-            notes.append(str(exc))
-            return summary, False
-        except OllamaError as exc:
-            summary.extraction_status = "failed"
-            summary.extraction_note = ("The language model output could not be used. The "
-                                       "reported description is preserved verbatim.")
-            notes.append(str(exc))
+            result = chain.invoke({"description": s.description})
+        except Exception as exc:  # noqa: BLE001 - classified below
+            outcome = classify_llm_error(exc)
+            if outcome is None:
+                raise
+            notes.append(f"{type(exc).__name__}: {exc}")
+            summary.extraction_status = outcome
+            summary.extraction_note = (
+                "The local language model is not available, so symptoms were not "
+                "structured." if outcome == "unavailable" else
+                "The language model output could not be used."
+            ) + " The reported description is preserved verbatim."
             return summary, False
 
-        items, discarded = self._verify_symptoms(raw, s.description, notes)
+        items, discarded = result["items"], result["discarded"]
+        notes.extend(result["notes"])
         summary.extracted_symptoms = items
         summary.extraction_status = "completed"
         summary.extraction_note = (
             f"{len(items)} symptom mention(s) extracted from the reported description."
             + (f" {discarded} unverifiable item(s) were discarded." if discarded else ""))
         return summary, True
-
-    @staticmethod
-    def _verify_symptoms(raw: Dict[str, Any], description: str,
-                         notes: List[str]) -> Tuple[List["ExtractedSymptom"], int]:
-        """Keep only LLM items whose quoted excerpt is present in the user's text.
-        Optional attributes not present in the text are removed."""
-        candidates = raw.get("symptoms") if isinstance(raw, dict) else None
-        if not isinstance(candidates, list):
-            notes.append("LLM output did not contain a 'symptoms' list.")
-            return [], 0
-
-        kept: List[ExtractedSymptom] = []
-        discarded = 0
-        seen = set()
-        for item in candidates[:MAX_EXTRACTED_SYMPTOMS]:
-            if not isinstance(item, dict):
-                discarded += 1
-                continue
-            name = item.get("name")
-            source = item.get("source_text")
-            if not isinstance(name, str) or not name.strip() or not _appears_in(source, description):
-                discarded += 1
-                continue
-            attrs = {}
-            for key in ("body_site", "severity", "timing"):
-                value = item.get(key)
-                if isinstance(value, str) and _appears_in(value, description):
-                    attrs[key] = value.strip()
-                elif value not in (None, ""):
-                    notes.append(f"Removed {key} '{value}' for '{name}': not found in the text.")
-            key = (_normalize(name), _normalize(source))
-            if key in seen:
-                continue
-            seen.add(key)
-            kept.append(ExtractedSymptom(name=name.strip(), negated=bool(item.get("negated")),
-                                         source_text=source.strip(), **attrs))
-        return kept, discarded
 
     @staticmethod
     def _data_gaps(data, medications: List["MedicationItem"]) -> List["DataGap"]:
@@ -406,6 +406,6 @@ class PatientDataAgent:
 
 
 def summarize_patient(validated_data: Dict[str, Any],
-                      llm: Optional[LLMClient] = None) -> "PatientSummary":
+                      llm: Optional[Any] = None) -> "PatientSummary":
     """Convenience function: run the Patient Data Agent once."""
     return PatientDataAgent(llm=llm).run(validated_data)

@@ -46,17 +46,46 @@ def payload():
     return copy.deepcopy(VALID_PAYLOAD)
 
 
-class MockLLM:
-    """Stands in for OllamaService. Returns a canned response or raises."""
+import json as _json
+from typing import Any, List
 
-    def __init__(self, response=None, error=None, model="mock-model"):
-        self.response = response
-        self.error = error
-        self.model = model
-        self.calls = []
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from pydantic import Field
 
-    def chat_json(self, system, user, schema):
-        self.calls.append({"system": system, "user": user, "schema": schema})
+
+class MockChatModel(BaseChatModel):
+    """LangChain chat model that stands in for ChatOllama in unit tests.
+
+    response: dict (sent as JSON) or str returned on every call.
+    error:    exception raised instead of answering.
+    calls:    one entry per call, {"system": ..., "user": <last human message>}.
+    """
+
+    response: Any = None
+    error: Any = None
+    model: str = "mock-model"
+    calls: List[dict] = Field(default_factory=list)
+
+    def __init__(self, response=None, error=None, **kwargs):
+        super().__init__(response=response, error=error, **kwargs)
+
+    @property
+    def _llm_type(self) -> str:
+        return "mock-chat-model"
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        self.calls.append({
+            "system": messages[0].content if messages else "",
+            "user": messages[-1].content if messages else "",
+            "n_messages": len(messages),
+        })
         if self.error is not None:
             raise self.error
-        return self.response
+        content = self.response if isinstance(self.response, str) else _json.dumps(self.response)
+        return ChatResult(generations=[ChatGeneration(message=AIMessage(content=content))])
+
+
+# Backwards-compatible name used in older tests.
+MockLLM = MockChatModel

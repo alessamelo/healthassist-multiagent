@@ -54,6 +54,25 @@ class DemographicsSummary(BaseModel):
     age_group: Optional[SourcedValue] = None
 
 
+class SymptomMention(BaseModel):
+    """Raw symptom item as produced by the LLM (before verification)."""
+
+    name: str = Field(min_length=1, description="Short label using the patient's wording.")
+    body_site: Optional[str] = Field(default=None, description="Only if stated in the text.")
+    severity: Optional[str] = Field(default=None, description="Only if stated in the text.")
+    timing: Optional[str] = Field(default=None, description="Only if stated in the text.")
+    negated: bool = Field(default=False,
+                          description="True only if the text says the symptom is absent.")
+    source_text: str = Field(min_length=1,
+                             description="Exact words from the text mentioning the symptom.")
+
+
+class SymptomExtractionOutput(BaseModel):
+    """JSON object the symptom extraction prompt must return."""
+
+    symptoms: List[SymptomMention] = Field(default_factory=list)
+
+
 class ExtractedSymptom(BaseModel):
     """A symptom mentioned in the user's description (LLM extraction)."""
 

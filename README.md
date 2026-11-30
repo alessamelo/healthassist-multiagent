@@ -85,91 +85,64 @@ healthassist-multiagent/
 
 ## Installation and Execution
 
-### 1. Clone the repository
+Requirements: Python 3.10+ and [Ollama](https://ollama.com/download) installed and running.
+From the repository root:
 
 ```bash
-git clone <repository-url>
-cd healthassist-multiagent
+pip install -r requirements.txt     # 1. Python dependencies (use a virtual environment if you prefer)
+ollama pull qwen2.5:3b              # 2. small model: routing and extraction
+ollama pull qwen2.5:7b              # 3. large model: explanations and reports
+streamlit run 01_Frontend/app.py    # 4. open http://localhost:8501
 ```
 
-### 2. Create a virtual environment
-
-```bash
-python -m venv .venv_agentes
-```
-
-### 3. Activate the virtual environment
-
-**Windows – CMD:**
-
-```cmd
-.venv_agentes\Scripts\activate.bat
-```
-
-**Windows – PowerShell:**
-
-```powershell
-.\.venv_agentes\Scripts\Activate.ps1
-```
-
-### 4. Install dependencies
-
-Upgrade pip:
-
-```bash
-python -m pip install --upgrade pip
-```
-
-Install the required packages:
-
-```bash
-pip install -r requirements.txt
-```
-
-### 5. Configure environment variables
-
-Create a `.env` file in the project root directory and configure the required variables.
-
-Example:
+Optional `.env` file in the repository root (the defaults are shown):
 
 ```env
 OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=your_model_name
+OLLAMA_MODEL_SMALL=qwen2.5:3b
+OLLAMA_MODEL_LARGE=qwen2.5:7b
+HEALTHASSIST_USE_LLM=1
 ```
 
-Replace the model name with the Ollama model configured for the project.
+The application also works when Ollama is not running. Validation and rule-based steps still
+complete, and LLM steps report that the model is unavailable.
 
-### 6. Configure Ollama
+<details>
+<summary>Using a virtual environment on Windows</summary>
 
-Install Ollama and download the model required by the agents.
-
-For example:
-
-```bash
-ollama pull llama3.2
+```powershell
+python -m venv .venv_agentes
+.\.venv_agentes\Scripts\Activate.ps1     # CMD: .venv_agentes\Scripts\activate.bat
 ```
+</details>
 
-Start the Ollama service and verify that it is running:
+## Course Requirements Map
 
-```bash
-ollama list
-```
+| ID | Requirement | Where | Status |
+|---|---|---|---|
+| R1 | ChatPromptTemplates (system role, variables, output format) | `02_Agents/prompts.py` | 1 of 3 (more are added with the next agents) |
+| R2 | Few-shot or CoT | `SYMPTOM_EXTRACTION_PROMPT`: 4 synthetic examples | Done |
+| R3 | Sequential LCEL chain | `patient_data_agent.build_symptom_extraction_chain`: prompt \| llm \| parser \| verifier | Done |
+| R4 | RunnableParallel | Planned: laboratory analysis and evidence retrieval | Pending |
+| R5 | Router with 3+ routes | Validation router (valid / invalid / error). Planned: urgency router | Partial |
+| R6 | Memory | Planned: follow-up questions about the report | Pending |
+| R7 | StateGraph: 4+ nodes, conditional edges, loop/retry | `03_Orchestrator/` (2 nodes and a conditional edge; LCEL retry on parse errors). Planned: report checker loop | Partial |
+| R8 | Tool use | Planned: reference-range tool and retriever | Pending |
+| R9 | Structured output | Pydantic schemas in `04_Schemas/`, JSON parser with schema validation | Done |
+| R10 | Open LLM | Ollama via `langchain-ollama` (`05_Services/ollama_service.py`) | Done |
+| R11 | Parameter tuning per node | `05_Services/llm_config.py` (see table below) | Done for current nodes |
+| R12 | Advanced technique | Multi-agent LangGraph workflow (RAG planned) | In progress |
+| R13 | User interface | Streamlit (`01_Frontend/`) | Done |
 
-Ensure that the model specified in `.env` matches the downloaded model.
+### Inference parameters per node (R11)
 
-### 7. Run the application
+| Node | Model | Preset | Temperature | Top-p | Top-k | Justification |
+|---|---|---|---|---|---|---|
+| `symptom_extraction` | small | deterministic | 0.1 | 0.9 | 20 | Faithful copying of the patient's words; a low temperature and a narrow candidate set reduce paraphrasing and invented symptoms |
 
-From the project root directory, execute:
-
-```bash
-streamlit run 01_Frontend/app.py
-```
-
-The application will be available at:
-
-```text
-http://localhost:8501
-```
+Presets for experiment E1: `deterministic` (0.1 / 0.9 / 20), `balanced` (0.6 / 0.9 / 40) and
+`creative` (1.0 / 0.95 / 100). Run a node with another preset using
+`PatientDataAgent(preset="balanced")` or `get_chat_model(node, preset=...)`.
 
 ## Implementation Status
 
@@ -202,8 +175,9 @@ Every value is tagged with its provenance:
 - `extracted`: taken from the user's own text, with the exact supporting excerpt.
 - `inferred`: derived by a documented rule (for example, the age group).
 
-Ollama is used only to structure the free-text symptom description. Each LLM item must quote an
-excerpt that is present in the text, or it is discarded. If Ollama is not running, the agent still
+Ollama is used only to structure the free-text symptom description. This runs as an LCEL chain:
+`SYMPTOM_EXTRACTION_PROMPT` (few-shot) | `ChatOllama` | `JsonOutputParser` | verifier.
+Each LLM item must quote an excerpt that is present in the text, or it is discarded. If Ollama is not running, the agent still
 completes and the description is kept verbatim. Set `HEALTHASSIST_USE_LLM=0` to disable LLM use.
 The tests always run with mocked LLM responses.
 
@@ -268,7 +242,8 @@ python -m pytest 08_Tests/ -v
 - **Python:** Main programming language.
 - **Streamlit:** Frontend interface.
 - **LangGraph:** Multi-agent workflow orchestration.
-- **Ollama:** Local LLM inference.
+- **LangChain (langchain-core, langchain-ollama):** Prompt templates, LCEL chains, output parsers.
+- **Ollama:** Local LLM inference with open-weight models (Qwen2.5).
 - **ChromaDB:** Vector database for medical knowledge retrieval.
 - **Pydantic:** Data validation and structured schemas.
 

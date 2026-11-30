@@ -18,7 +18,8 @@ from .report_schema import (AgentOutput, FieldError, MissingInformation,
 from .patient_summary_schema import (DataGap, DemographicsSummary, ExtractedSymptom,
                                      ExtractionMethod, MedicalHistoryItem,
                                      MedicationItem, PatientSummary, Provenance,
-                                     SourcedValue, SymptomSummary)
+                                     SourcedValue, SymptomExtractionOutput,
+                                     SymptomMention, SymptomSummary)
 
 __all__ = [
     "LaboratoryResult", "ReferenceInterval",
@@ -27,5 +28,5 @@ __all__ = [
     "ValidationStatus", "WorkflowError", "WorkflowResponse", "WorkflowStatus",
     "PatientSummary", "DemographicsSummary", "SymptomSummary", "ExtractedSymptom",
     "MedicalHistoryItem", "MedicationItem", "DataGap", "SourcedValue",
-    "Provenance", "ExtractionMethod",
+    "Provenance", "ExtractionMethod", "SymptomMention", "SymptomExtractionOutput",
 ]

@@ -1,13 +1,18 @@
 """
-Phase 1 result view: displays the structured response of the Input Validator
-Agent returned by the LangGraph workflow (WorkflowResponse, see
-04_Schemas/report_schema.py). Shows only what the backend returned.
+Result view for the current workflow (WorkflowResponse, see
+04_Schemas/report_schema.py):
+  - Input Validator Agent result (Phase 1)
+  - Patient Data Agent summary, when validation passed (Phase 2)
+Shows only what the backend returned.
 """
+
+SUCCESS_STATUSES = ("validation_passed", "patient_data_completed")
 
 from html import escape
 
 import streamlit as st
 
+from components.patient_summary_view import render_patient_summary
 from components.report_view import render_submitted_summary
 from components.ui import callout, disclaimer, html, icon
 
@@ -59,9 +64,11 @@ def render_validation_result(result: dict, payload: dict, on_new, on_edit_patien
     v_status = validation.get("status")
 
     # ---------------- Status banner ----------------
-    if status == "validation_passed":
-        callout(escape(validation.get("message") or response.get("message", "")),
-                kind="success", title="Input validation passed")
+    if status in SUCCESS_STATUSES:
+        title = ("Input validated and patient information organized"
+                 if status == "patient_data_completed" else "Input validation passed")
+        callout(escape(response.get("message", "")) + "<br>"
+                + escape(validation.get("message") or ""), kind="success", title=title)
     elif status == "validation_failed":
         title = ("Invalid information" if v_status == "invalid"
                  else "Incomplete information")
@@ -110,14 +117,19 @@ def render_validation_result(result: dict, payload: dict, on_new, on_edit_patien
                          "Does not block validation", "ha-badge-submitted")
             _issue_table(recommended_missing, show_value=False)
 
-    if status == "validation_passed":
+    patient_summary = response.get("patient_summary")
+    if patient_summary:
+        render_patient_summary(patient_summary)
+    elif status in SUCCESS_STATUSES:
         with st.container(key="ha_report_val_data"):
             _card_header("check", "Validated Submission", "Validator output",
                          "ha-badge-agent")
             render_submitted_summary(validation.get("validated_data") or payload)
-        callout("This version of HealthAssist validates the submitted information only. "
-                "Laboratory analysis, evidence retrieval, safety screening and report "
-                "generation are not enabled yet.", kind="info")
+
+    if status in SUCCESS_STATUSES:
+        callout("This version of HealthAssist validates and organizes the submitted "
+                "information. Laboratory analysis, evidence retrieval, safety screening "
+                "and report generation are not enabled yet.", kind="info")
 
     with st.expander("Complete workflow response (JSON)"):
         st.json(response)

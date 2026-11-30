@@ -1,10 +1,9 @@
 """
-Routing logic for the Phase 1 workflow.
+Routing logic for the HealthAssist workflow (Phase 2).
 
-START -> input_validator -> route_after_validation -> END
-
-All three routes currently end the workflow. The "valid" route is the point
-where the next agent will be connected in a later phase.
+START -> input_validator --(valid)--------------> patient_data_agent -> END
+                         --(invalid/incomplete)--> END
+                         --(error)---------------> END
 """
 
 from __future__ import annotations
@@ -21,12 +20,17 @@ ValidationStatus = _schemas.ValidationStatus
 WorkflowResponse = _schemas.WorkflowResponse
 WorkflowStatus = _schemas.WorkflowStatus
 
+# Node names
+NODE_INPUT_VALIDATOR = "input_validator"
+NODE_PATIENT_DATA = "patient_data_agent"
+
+# Routes after validation
 ROUTE_VALID = "valid"
 ROUTE_INVALID = "invalid"      # invalid or incomplete input
 ROUTE_ERROR = "error"          # unexpected execution error
 
 ROUTE_MAP: Dict[str, str] = {
-    ROUTE_VALID: END,
+    ROUTE_VALID: NODE_PATIENT_DATA,
     ROUTE_INVALID: END,
     ROUTE_ERROR: END,
 }
@@ -45,31 +49,46 @@ def decide_route(state: HealthAssistState) -> str:
 
 
 def route_after_validation(state: HealthAssistState) -> str:
-    """Conditional-edge function used by the LangGraph workflow."""
+    """Conditional-edge function used after the input_validator node."""
     return decide_route(state)
 
 
-def build_response(state: HealthAssistState) -> "WorkflowResponse":
-    """Structured final response for the chosen route."""
+def workflow_status(state: HealthAssistState) -> "WorkflowStatus":
+    """Overall status for the current state."""
     route = decide_route(state)
-    validation = state.get("validation")
-
-    if route == ROUTE_VALID:
-        return WorkflowResponse(
-            status=WorkflowStatus.VALIDATION_PASSED,
-            message="Input validation completed successfully.",
-            validation=validation,
-        )
+    if route == ROUTE_ERROR:
+        return WorkflowStatus.ERROR
     if route == ROUTE_INVALID:
-        return WorkflowResponse(
-            status=WorkflowStatus.VALIDATION_FAILED,
-            message=validation.message,
-            validation=validation,
-        )
+        return WorkflowStatus.VALIDATION_FAILED
+    if state.get("patient_summary") is not None:
+        return WorkflowStatus.PATIENT_DATA_COMPLETED
+    return WorkflowStatus.VALIDATION_PASSED
+
+
+_MESSAGES = {
+    WorkflowStatus.VALIDATION_PASSED: "Input validation completed successfully.",
+    WorkflowStatus.PATIENT_DATA_COMPLETED:
+        "Input validated and patient information organized successfully.",
+}
+
+
+def build_response(state: HealthAssistState) -> "WorkflowResponse":
+    """Structured response reflecting everything produced so far."""
+    status = workflow_status(state)
+    validation = state.get("validation")
     error = state.get("error")
+
+    if status == WorkflowStatus.ERROR:
+        message = error.message if error else "The validator did not return a result."
+    elif status == WorkflowStatus.VALIDATION_FAILED:
+        message = validation.message
+    else:
+        message = _MESSAGES[status]
+
     return WorkflowResponse(
-        status=WorkflowStatus.ERROR,
-        message=error.message if error else "The validator did not return a result.",
+        status=status,
+        message=message,
         validation=validation,
+        patient_summary=state.get("patient_summary"),
         error=error,
     )

@@ -36,7 +36,7 @@ healthassist-multiagent/
 ├── 02_Agents/
 │   ├── __init__.py
 │   ├── input_validator_agent.py        # Phase 1 (implemented)
-│   ├── patient_data_agent.py
+│   ├── patient_data_agent.py           # Phase 2 (implemented)
 │   ├── laboratory_agent.py
 │   ├── medical_retrieval_agent.py
 │   ├── safety_screener.py
@@ -52,11 +52,12 @@ healthassist-multiagent/
 │   ├── __init__.py
 │   ├── patient_schema.py
 │   ├── laboratory_schema.py
+│   ├── patient_summary_schema.py       # Phase 2
 │   └── report_schema.py
 │
 ├── 05_Services/
 │   ├── __init__.py
-│   ├── ollama_service.py
+│   ├── ollama_service.py               # Phase 2 (implemented)
 │   ├── retrieval_service.py
 │   └── laboratory_service.py
 │
@@ -72,6 +73,8 @@ healthassist-multiagent/
 │   ├── conftest.py
 │   ├── test_schemas.py
 │   ├── test_input_validator.py
+│   ├── test_patient_data_agent.py
+│   ├── test_ollama_service.py
 │   └── test_workflow.py
 │
 ├── .env
@@ -183,6 +186,26 @@ The validator checks structure, types and values, and confirms that the required
 one of three statuses: `valid`, `incomplete` or `invalid`. It performs no clinical interpretation.
 Reference intervals are optional. When one is not provided, it is reported as recommended
 information. The other agents, ChromaDB and report generation are not implemented yet.
+
+**Phase 2 (implemented):** Patient Data Agent (`02_Agents/patient_data_agent.py`):
+
+```text
+START -> input_validator --valid--> patient_data_agent -> END
+                         --invalid / incomplete / error--> END
+```
+
+The agent organizes validated data into a `PatientSummary`. It covers demographics, symptoms,
+medical history, medications, data gaps, and a summary text built only from reported values.
+Every value is tagged with its provenance:
+
+- `reported`: entered by the user, preserved as written.
+- `extracted`: taken from the user's own text, with the exact supporting excerpt.
+- `inferred`: derived by a documented rule (for example, the age group).
+
+Ollama is used only to structure the free-text symptom description. Each LLM item must quote an
+excerpt that is present in the text, or it is discarded. If Ollama is not running, the agent still
+completes and the description is kept verbatim. Set `HEALTHASSIST_USE_LLM=0` to disable LLM use.
+The tests always run with mocked LLM responses.
 
 Numbered folders cannot be imported with the `import` statement. Use `importlib` from the
 repository root instead:

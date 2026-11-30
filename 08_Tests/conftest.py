@@ -3,10 +3,14 @@ synthetic (non-patient) test data."""
 
 import copy
 import importlib
+import os
 import sys
 from pathlib import Path
 
 import pytest
+
+# Tests never call a real Ollama server. LLM behaviour is tested with mocks.
+os.environ["HEALTHASSIST_USE_LLM"] = "0"
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -40,3 +44,19 @@ VALID_PAYLOAD = {
 @pytest.fixture
 def payload():
     return copy.deepcopy(VALID_PAYLOAD)
+
+
+class MockLLM:
+    """Stands in for OllamaService. Returns a canned response or raises."""
+
+    def __init__(self, response=None, error=None, model="mock-model"):
+        self.response = response
+        self.error = error
+        self.model = model
+        self.calls = []
+
+    def chat_json(self, system, user, schema):
+        self.calls.append({"system": system, "user": user, "schema": schema})
+        if self.error is not None:
+            raise self.error
+        return self.response

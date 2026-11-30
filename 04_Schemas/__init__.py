@@ -15,10 +15,17 @@ from .patient_schema import (SEX_VALUES, Demographics, PatientInformation,
 from .report_schema import (AgentOutput, FieldError, MissingInformation,
                             ValidationReport, ValidationStatus, WorkflowError,
                             WorkflowResponse, WorkflowStatus)
+from .patient_summary_schema import (DataGap, DemographicsSummary, ExtractedSymptom,
+                                     ExtractionMethod, MedicalHistoryItem,
+                                     MedicationItem, PatientSummary, Provenance,
+                                     SourcedValue, SymptomSummary)
 
 __all__ = [
     "LaboratoryResult", "ReferenceInterval",
     "Demographics", "Symptoms", "PatientInformation", "PatientSubmission", "SEX_VALUES",
     "AgentOutput", "FieldError", "MissingInformation", "ValidationReport",
     "ValidationStatus", "WorkflowError", "WorkflowResponse", "WorkflowStatus",
+    "PatientSummary", "DemographicsSummary", "SymptomSummary", "ExtractedSymptom",
+    "MedicalHistoryItem", "MedicationItem", "DataGap", "SourcedValue",
+    "Provenance", "ExtractionMethod",
 ]

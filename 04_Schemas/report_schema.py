@@ -1,8 +1,10 @@
 """
 Output schemas returned by agents and by the workflow.
 
-Phase 1 only defines the validation response. Future agent outputs should
-subclass `AgentOutput` and be added as optional fields on `WorkflowResponse`.
+Agent outputs subclass `AgentOutput` and are added as optional fields on
+`WorkflowResponse`:
+    Phase 1: ValidationReport  (Input Validator Agent)
+    Phase 2: PatientSummary    (Patient Data Agent, patient_summary_schema.py)
 """
 
 from __future__ import annotations
@@ -25,8 +27,9 @@ class ValidationStatus(str, Enum):
 
 
 class WorkflowStatus(str, Enum):
-    VALIDATION_PASSED = "validation_passed"
-    VALIDATION_FAILED = "validation_failed"
+    VALIDATION_PASSED = "validation_passed"            # validated, no further agent ran
+    VALIDATION_FAILED = "validation_failed"            # stopped after validation
+    PATIENT_DATA_COMPLETED = "patient_data_completed"  # patient summary produced
     ERROR = "error"
 
 
@@ -101,5 +104,11 @@ class WorkflowResponse(BaseModel):
     status: WorkflowStatus
     message: str
     validation: Optional[ValidationReport] = None
+    patient_summary: Optional["PatientSummary"] = None
     error: Optional[WorkflowError] = None
     completed_at: datetime = Field(default_factory=_now)
+
+
+from .patient_summary_schema import PatientSummary  # noqa: E402  (avoid circular import)
+
+WorkflowResponse.model_rebuild()

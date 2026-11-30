@@ -596,3 +596,18 @@ a { color: var(--ha-blue-600); }
 .st-key-ha_report_val_recommended { border-left: 5px solid var(--ha-gray-300); }
 .st-key-ha_report_val_data { border-left: 5px solid var(--ha-success); }
 @media (max-width: 640px) { .ha-val-list li { grid-template-columns: 1fr; gap: var(--ha-space-1); } }
+
+/* Provenance chips (Phase 2: Patient Data Agent) */
+.ha-prov {
+    display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.03em;
+    padding: 0.08rem 0.45rem; border-radius: 999px; border: 1px solid; vertical-align: middle;
+    margin: 0 0.2rem; text-transform: uppercase;
+}
+.ha-prov-reported  { color: var(--ha-gray-700); background: var(--ha-gray-100); border-color: var(--ha-gray-200); }
+.ha-prov-extracted { color: var(--ha-blue-600); background: var(--ha-blue-50); border-color: var(--ha-blue-100); }
+.ha-prov-inferred  { color: var(--ha-warning); background: var(--ha-warning-bg); border-color: var(--ha-warning-line); }
+.ha-prov-gap-recommended   { color: var(--ha-warning); background: var(--ha-warning-bg); border-color: var(--ha-warning-line); }
+.ha-prov-gap-informational { color: var(--ha-gray-700); background: var(--ha-gray-100); border-color: var(--ha-gray-200); }
+.ha-prov-legend { font-size: var(--ha-fs-xs); color: var(--ha-gray-500); margin: var(--ha-space-2) 0 var(--ha-space-3); line-height: 2; }
+.ha-ps-summary { color: var(--ha-text); line-height: 1.65; margin: 0 0 var(--ha-space-2); }
+.st-key-ha_report_ps_overview { border-left: 5px solid var(--ha-navy-900); }

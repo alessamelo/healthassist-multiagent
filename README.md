@@ -11,12 +11,27 @@ healthassist-multiagent/
 │   └── dataset.ipynb
 │
 ├── 01_Frontend/
-│   ├── app.py
-│   ├── components/
+│   ├── app.py                  # Page config + top navigation (st.navigation)
+│   ├── config.py               # Paths, orchestrator entry point, report mapping, contacts
+│   ├── navigation.py           # Page registry used for cross-page links
+│   ├── views/                  # One module per main section
+│   │   ├── home.py
+│   │   ├── healthassist.py     # Guided flow: forms -> processing -> report
+│   │   ├── demo.py
+│   │   └── contact.py
+│   ├── components/             # Reusable UI pieces
+│   │   ├── ui.py               # Icons, headers, callouts, disclaimer, footer
+│   │   ├── styles.py           # Loads styles/main.css
+│   │   ├── progress.py
 │   │   ├── patient_form.py
 │   │   ├── laboratory_form.py
+│   │   ├── loading_view.py
 │   │   └── report_view.py
-│   └── assets/
+│   ├── services/
+│   │   └── workflow_client.py  # Runs the LangGraph workflow in a background thread
+│   ├── styles/
+│   │   └── main.css            # Design tokens and component styles
+│   └── assets/                 # Logo, illustrations, icons, demo.mp4
 │
 ├── 02_Agents/
 │   ├── __init__.py
@@ -150,6 +165,41 @@ The application will be available at:
 ```text
 http://localhost:8501
 ```
+
+## Frontend and Orchestrator Integration
+
+The frontend sends the patient payload below to the workflow defined in
+`03_Orchestrator/workflow.py`:
+
+```json
+{
+  "demographics": {"age": 54, "sex": "Female"},
+  "symptoms": {"description": "...", "duration": "...", "additional_context": "..."},
+  "medical_history": ["..."],
+  "medications": ["..."],
+  "laboratory_results": [{"test": "Creatinine", "value": 1.2, "unit": "mg/dL", "date": "2026-11-20"}]
+}
+```
+
+`workflow.py` must expose one of the following (searched in this order, see `01_Frontend/config.py`):
+
+1. `run_workflow(patient_data)`: a function that returns the result.
+2. `graph` / `app` / `workflow`: a compiled LangGraph graph. It is invoked with `{"patient_data": payload}`.
+3. `build_workflow()` / `build_graph()` / `create_workflow()`: a factory that returns the graph.
+
+When a compiled graph is used, the processing screen lists the graph nodes and marks each
+one as completed when LangGraph actually reports it while streaming. No simulated progress
+is shown. If the orchestrator is missing or raises an error, the error is displayed with a
+retry option. No mock results are ever generated.
+
+The report maps keys of the returned state to report sections. Examples are
+`laboratory_analysis`, `retrieved_evidence`, `safety_screening`, `clinical_integration` and
+`recommendations`. A nested `final_report` dictionary is also supported. Adjust
+`REPORT_SECTIONS` in `config.py` to match `04_Schemas/report_schema.py`. Keys that do not
+match any section are displayed under "Additional Workflow Output", and the complete response
+is always available as JSON.
+
+The demo video is read from `01_Frontend/assets/demo.mp4`.
 
 ## Running Tests
 

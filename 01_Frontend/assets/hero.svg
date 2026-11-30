@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 420" width="520" height="420" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8F1FB"/><stop offset="1" stop-color="#D3E4F7"/></linearGradient>
+ <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0A2A5E" flood-opacity="0.12"/></filter>
+</defs>
+<rect x="10" y="20" width="500" height="380" rx="40" fill="url(#bg)"/>
+<circle cx="440" cy="80" r="70" fill="#FFFFFF" opacity="0.45"/>
+<circle cx="70" cy="350" r="55" fill="#FFFFFF" opacity="0.45"/>
+<!-- agent network -->
+<g stroke="#8DB3DE" stroke-width="2" stroke-dasharray="4 5" fill="none">
+ <path d="M150 95 L260 70 L370 105"/><path d="M150 95 L120 200"/><path d="M370 105 L405 205"/>
+</g>
+<g filter="url(#sh)">
+ <circle cx="150" cy="95" r="26" fill="#FFFFFF"/><circle cx="260" cy="70" r="26" fill="#FFFFFF"/><circle cx="370" cy="105" r="26" fill="#FFFFFF"/>
+</g>
+<g fill="none" stroke="#0A2A5E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+ <circle cx="150" cy="90" r="6"/><path d="M139 106c2-6 6-8 11-8s9 2 11 8"/>
+ <path d="M254 58h12M256 58v10l-8 14a3 3 0 0 0 2.6 4.5h18.8A3 3 0 0 0 272 82l-8-14V58"/>
+ <path d="M370 92l11 5v8c0 7-5 12-11 15-6-3-11-8-11-15v-8z"/><path d="M365 105l4 4 7-7"/>
+</g>
+<!-- report card -->
+<g filter="url(#sh)"><rect x="150" y="150" width="220" height="210" rx="18" fill="#FFFFFF"/></g>
+<rect x="150" y="150" width="220" height="46" rx="18" fill="#0A2A5E"/><rect x="150" y="178" width="220" height="18" fill="#0A2A5E"/>
+<path d="M175 166h8v-8h8v8h8v8h-8v8h-8v-8h-8z" fill="#FFFFFF" transform="translate(0,1)"/>
+<rect x="212" y="166" width="100" height="10" rx="5" fill="#FFFFFF" opacity="0.85"/>
+<rect x="175" y="216" width="70" height="9" rx="4.5" fill="#C9D9EC"/>
+<rect x="175" y="234" width="170" height="8" rx="4" fill="#E3ECF6"/>
+<rect x="175" y="250" width="150" height="8" rx="4" fill="#E3ECF6"/>
+<!-- mini bar chart -->
+<rect x="175" y="300" width="18" height="36" rx="4" fill="#9DBFE6"/>
+<rect x="201" y="284" width="18" height="52" rx="4" fill="#4A90D9"/>
+<rect x="227" y="308" width="18" height="28" rx="4" fill="#9DBFE6"/>
+<rect x="253" y="276" width="18" height="60" rx="4" fill="#0A2A5E"/>
+<path d="M285 320l18-22 16 12 24-30" fill="none" stroke="#2F6FB5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- side chips -->
+<g filter="url(#sh)"><rect x="55" y="215" width="120" height="52" rx="14" fill="#FFFFFF"/><rect x="345" y="220" width="120" height="52" rx="14" fill="#FFFFFF"/></g>
+<rect x="70" y="230" width="22" height="22" rx="6" fill="#E3ECF6"/><path d="M76 241l4 4 7-7" stroke="#0A2A5E" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<rect x="100" y="233" width="60" height="7" rx="3.5" fill="#C9D9EC"/><rect x="100" y="245" width="42" height="6" rx="3" fill="#E3ECF6"/>
+<rect x="360" y="235" width="22" height="22" rx="6" fill="#E3ECF6"/><path d="M365 246h12M371 240v12" stroke="#0A2A5E" stroke-width="2.2" stroke-linecap="round"/>
+<rect x="390" y="238" width="60" height="7" rx="3.5" fill="#C9D9EC"/><rect x="390" y="250" width="42" height="6" rx="3" fill="#E3ECF6"/>
+</svg>

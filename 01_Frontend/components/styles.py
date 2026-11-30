@@ -1,16 +1,10 @@
-
-from pathlib import Path
 import streamlit as st
 
-ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
+from config import STYLES_DIR
 
-def load_css():
-    css_path = ASSETS_DIR / "styles.css"
 
-    with open(css_path, "r", encoding="utf-8") as file:
-        css = file.read()
-
-    st.markdown(
-        f"<style>{css}</style>",
-        unsafe_allow_html=True
-    )
+def load_css() -> None:
+    """Inject the centralized stylesheet (styles/main.css)."""
+    css_path = STYLES_DIR / "main.css"
+    css = css_path.read_text(encoding="utf-8")
+    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)

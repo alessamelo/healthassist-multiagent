@@ -1,71 +1,49 @@
+"""
+HealthAssist - Multi-Agent Clinical Support System (Streamlit frontend).
 
-import streamlit as st
+Run from the repository root:
+    streamlit run 01_Frontend/app.py
+"""
 
-from components.styles import load_css
-from components.home import render_home
-from components.patient_form import render_patient_form
-from components.patient_information import render_patient_information
-from components.agent_response import render_agent_response
+import sys
+from pathlib import Path
 
-# ---------------------------------------------------------
-# APPLICATION CONFIGURATION
-# ---------------------------------------------------------
+# Make the frontend modules importable regardless of the working directory.
+FRONTEND_DIR = Path(__file__).resolve().parent
+if str(FRONTEND_DIR) not in sys.path:
+    sys.path.insert(0, str(FRONTEND_DIR))
+
+import streamlit as st  # noqa: E402
+
+import config  # noqa: E402
+from components.styles import load_css  # noqa: E402
+from components.ui import first_existing  # noqa: E402
+from navigation import PAGES  # noqa: E402
+from views.contact import render_contact  # noqa: E402
+from views.demo import render_demo  # noqa: E402
+from views.healthassist import render_healthassist  # noqa: E402
+from views.home import render_home  # noqa: E402
+
 st.set_page_config(
     page_title="HealthAssist",
-    page_icon="🩺",
-    layout="wide"
+    page_icon=str(config.FAVICON) if config.FAVICON.is_file() else None,
+    layout="wide",
+    initial_sidebar_state="collapsed",
 )
 
-# Load centralized CSS
 load_css()
 
-# ---------------------------------------------------------
-# SIDEBAR NAVIGATION
-# ---------------------------------------------------------
-st.sidebar.title("HealthAssist")
-st.sidebar.caption("Multi-Agent Clinical Support")
+nav_logo = first_existing(config.NAV_LOGO_CANDIDATES)
+if nav_logo is not None:
+    st.logo(str(nav_logo), size="large")
 
-page = st.sidebar.radio(
-    "Navigation",
-    ["Home", "Patient Assessment"]
-)
+PAGES.update({
+    "home": st.Page(render_home, title="Home", url_path="home", default=True),
+    "healthassist": st.Page(render_healthassist, title="HealthAssist",
+                            url_path="healthassist"),
+    "demo": st.Page(render_demo, title="Demo", url_path="demo"),
+    "contact": st.Page(render_contact, title="Contact", url_path="contact"),
+})
 
-# ---------------------------------------------------------
-# HOME PAGE
-# ---------------------------------------------------------
-if page == "Home":
-    render_home()
-
-# ---------------------------------------------------------
-# PATIENT ASSESSMENT PAGE
-# ---------------------------------------------------------
-elif page == "Patient Assessment":
-
-    st.title("Patient Assessment")
-    st.caption(
-        "Enter patient information for laboratory interpretation "
-        "and urgency triage."
-    )
-
-    # Collect patient information
-    patient_data = render_patient_form()
-
-    if patient_data is not None:
-        st.session_state["patient_data"] = patient_data
-        st.session_state["agent_result"] = None
-
-    # Retrieve submitted information
-    current_patient = st.session_state.get("patient_data")
-
-    st.divider()
-
-    # Display input and agent response
-    col1, col2 = st.columns(2)
-
-    with col1:
-        render_patient_information(current_patient)
-
-    with col2:
-        render_agent_response(
-            st.session_state.get("agent_result")
-        )
+current = st.navigation(list(PAGES.values()), position="top")
+current.run()

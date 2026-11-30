@@ -41,15 +41,15 @@ WORKFLOW_MODULE = os.getenv(
 )
 
 # Names searched for inside the workflow module, in this order.
-#   1. A plain function that receives the patient payload and returns a result.
-WORKFLOW_FUNCTION_NAMES = ["run_workflow", "run_healthassist", "run"]
-#   2. An already-compiled LangGraph graph (anything with .invoke()).
+#   1. An already-compiled LangGraph graph (anything with .invoke()).
 WORKFLOW_GRAPH_NAMES = ["graph", "app", "workflow", "compiled_graph"]
-#   3. A factory returning a compiled graph.
+#   2. A factory returning a compiled graph.
 WORKFLOW_BUILDER_NAMES = [
     "build_workflow", "build_graph", "create_workflow",
     "get_workflow", "compile_workflow",
 ]
+#   3. A plain function that receives the patient payload and returns a result.
+WORKFLOW_FUNCTION_NAMES = ["run_workflow", "run_healthassist", "run"]
 
 # Key under which the patient payload is placed in the initial LangGraph state.
 STATE_INPUT_KEY = os.getenv("HEALTHASSIST_STATE_INPUT_KEY", "patient_data")

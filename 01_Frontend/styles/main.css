@@ -581,3 +581,18 @@ a { color: var(--ha-blue-600); }
 .ha-progress li, .ha-stages li, .ha-flag-list li { margin-left: 0 !important; }
 .ha-step { margin: 0 !important; padding: 0 !important; }
 .ha-stages ul, .ha-flag-list { padding-left: 0 !important; }
+
+/* Validation result lists (Phase 1) */
+.ha-val-list { list-style: none; margin: var(--ha-space-2) 0 0 !important; padding: 0 !important; }
+.ha-val-list li {
+    display: grid; grid-template-columns: minmax(180px, 34%) 1fr; gap: var(--ha-space-4);
+    padding: var(--ha-space-3) 0 !important; margin: 0 !important;
+    border-bottom: 1px dashed var(--ha-gray-200); font-size: var(--ha-fs-sm);
+}
+.ha-val-list li:last-child { border-bottom: none; }
+.ha-val-label { font-weight: 700; color: var(--ha-navy-900); }
+.ha-val-msg { color: var(--ha-gray-700); }
+.st-key-ha_report_val_errors, .st-key-ha_report_val_missing { border-left: 5px solid var(--ha-danger); }
+.st-key-ha_report_val_recommended { border-left: 5px solid var(--ha-gray-300); }
+.st-key-ha_report_val_data { border-left: 5px solid var(--ha-success); }
+@media (max-width: 640px) { .ha-val-list li { grid-template-columns: 1fr; gap: var(--ha-space-1); } }

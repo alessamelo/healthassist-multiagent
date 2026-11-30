@@ -1,11 +1,18 @@
 """
 Stage A.2 - Laboratory results form.
 
-Validation rules are the same as in the original form:
+Frontend checks (same rules as the original form):
   - fully empty rows are ignored,
   - Test, Value and Unit are required for any non-empty row,
   - Value must be numeric,
   - Date is optional.
+Reference interval bounds (Ref. low / Ref. high) are optional and must be
+numeric when provided. Full validation (dates, interval consistency, types,
+completeness) is performed by the Input Validator Agent in the backend.
+
+Each result is sent as:
+    {"test": str, "value": float, "unit": str, "date": str | None,
+     "reference_interval": {"lower": float | None, "upper": float | None} | None}
 """
 
 import math
@@ -15,7 +22,7 @@ import streamlit as st
 
 from components.ui import html, icon
 
-COLUMNS = ["Test", "Value", "Unit", "Date"]
+COLUMNS = ["Test", "Value", "Unit", "Ref. low", "Ref. high", "Date"]
 STATE_KEY = "ha_labs"
 
 
@@ -50,8 +57,10 @@ def parse_laboratory_rows(rows: list[dict]) -> tuple[list[dict], list[str]]:
         value = _clean(row.get("Value"))
         unit = _clean(row.get("Unit"))
         date = _clean(row.get("Date"))
+        ref_low = _clean(row.get("Ref. low"))
+        ref_high = _clean(row.get("Ref. high"))
 
-        if not any([test, value, unit, date]):
+        if not any([test, value, unit, date, ref_low, ref_high]):
             continue
 
         if not test or not value or not unit:
@@ -65,11 +74,28 @@ def parse_laboratory_rows(rows: list[dict]) -> tuple[list[dict], list[str]]:
             errors.append(f"Row {index}: invalid laboratory value '{value}'. Use a number.")
             continue
 
+        bounds = {}
+        bad_bound = False
+        for key, raw in (("lower", ref_low), ("upper", ref_high)):
+            if not raw:
+                bounds[key] = None
+                continue
+            try:
+                bounds[key] = float(raw)
+            except ValueError:
+                errors.append(f"Row {index}: invalid reference interval bound '{raw}'. "
+                              "Use a number.")
+                bad_bound = True
+        if bad_bound:
+            continue
+
         results.append({
             "test": test,
             "value": numeric_value,
             "unit": unit,
             "date": date or None,
+            "reference_interval": bounds if any(v is not None for v in bounds.values())
+            else None,
         })
     return results, errors
 
@@ -112,12 +138,19 @@ def render_laboratory_form() -> str | None:
                         "Value *", help="Numeric result, e.g. 1.2"),
                     "Unit": st.column_config.TextColumn(
                         "Unit *", help="Measurement unit, e.g. mg/dL"),
+                    "Ref. low": st.column_config.TextColumn(
+                        "Ref. low", help="Optional. Lower bound of the reference "
+                                         "interval printed on the lab report"),
+                    "Ref. high": st.column_config.TextColumn(
+                        "Ref. high", help="Optional. Upper bound of the reference "
+                                          "interval printed on the lab report"),
                     "Date": st.column_config.TextColumn(
                         "Date", help="Optional. Recommended format: YYYY-MM-DD"),
                 },
             )
             html('<div class="ha-hint">Laboratory results are optional, but rows '
-                 'that are started must be completed.</div>')
+                 'that are started must be completed. Reference intervals are '
+                 'optional and recommended.</div>')
 
         left, _, right = st.columns([1.1, 2, 1.3])
         with left:

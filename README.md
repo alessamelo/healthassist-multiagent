@@ -35,6 +35,7 @@ healthassist-multiagent/
 │
 ├── 02_Agents/
 │   ├── __init__.py
+│   ├── input_validator_agent.py        # Phase 1 (implemented)
 │   ├── patient_data_agent.py
 │   ├── laboratory_agent.py
 │   ├── medical_retrieval_agent.py
@@ -68,8 +69,9 @@ healthassist-multiagent/
 │   └── processed/
 │
 ├── 08_Tests/
-│   ├── test_patient_agent.py
-│   ├── test_laboratory_agent.py
+│   ├── conftest.py
+│   ├── test_schemas.py
+│   ├── test_input_validator.py
 │   └── test_workflow.py
 │
 ├── .env
@@ -166,6 +168,31 @@ The application will be available at:
 http://localhost:8501
 ```
 
+## Implementation Status
+
+**Phase 1 (implemented):** Pydantic schemas (`04_Schemas`), Input Validator Agent
+(`02_Agents/input_validator_agent.py`) and a minimal LangGraph workflow:
+
+```text
+START -> input_validator -> conditional routing -> END
+           (valid | invalid/incomplete | error)
+```
+
+The validator checks structure, types and values, and confirms that the required information
+(age, sex, and a symptom description or at least one laboratory result) is present. It returns
+one of three statuses: `valid`, `incomplete` or `invalid`. It performs no clinical interpretation.
+Reference intervals are optional. When one is not provided, it is reported as recommended
+information. The other agents, ChromaDB and report generation are not implemented yet.
+
+Numbered folders cannot be imported with the `import` statement. Use `importlib` from the
+repository root instead:
+
+```python
+import importlib
+workflow = importlib.import_module("03_Orchestrator.workflow")
+response = workflow.run_workflow(payload)   # WorkflowResponse (Pydantic)
+```
+
 ## Frontend and Orchestrator Integration
 
 The frontend sends the patient payload below to the workflow defined in
@@ -177,15 +204,19 @@ The frontend sends the patient payload below to the workflow defined in
   "symptoms": {"description": "...", "duration": "...", "additional_context": "..."},
   "medical_history": ["..."],
   "medications": ["..."],
-  "laboratory_results": [{"test": "Creatinine", "value": 1.2, "unit": "mg/dL", "date": "2026-11-20"}]
+  "laboratory_results": [{"test": "Creatinine", "value": 1.2, "unit": "mg/dL", "date": "2026-11-20",
+                          "reference_interval": {"lower": 0.6, "upper": 1.2}}]
 }
 ```
 
 `workflow.py` must expose one of the following (searched in this order, see `01_Frontend/config.py`):
 
-1. `run_workflow(patient_data)`: a function that returns the result.
-2. `graph` / `app` / `workflow`: a compiled LangGraph graph. It is invoked with `{"patient_data": payload}`.
-3. `build_workflow()` / `build_graph()` / `create_workflow()`: a factory that returns the graph.
+1. `graph` / `app` / `workflow`: a compiled LangGraph graph (preferred). It is invoked with `{"patient_data": payload}`.
+2. `build_workflow()` / `build_graph()` / `create_workflow()`: a factory that returns the graph.
+3. `run_workflow(patient_data)`: a function that returns the result.
+
+In Phase 1, the final state contains `response` (a `WorkflowResponse`), which the frontend
+displays as a validation result.
 
 When a compiled graph is used, the processing screen lists the graph nodes and marks each
 one as completed when LangGraph actually reports it while streaming. No simulated progress

@@ -11,8 +11,11 @@ the original single-page form so the agents receive the same data contract:
     "medical_history": [str, ...],
     "medications": [str, ...],
     "laboratory_results": [{"test": str, "value": float, "unit": str,
-                            "date": str | None}, ...]
+                            "date": str | None,
+                            "reference_interval": {...} | None}, ...]
 }
+The matching Pydantic schema is 04_Schemas/patient_schema.py::PatientSubmission.
+Age and sex are required by the Input Validator Agent.
 """
 
 import streamlit as st
@@ -63,17 +66,18 @@ def render_patient_form() -> bool:
     with st.form("patient_information_form", border=False):
         with st.container(key="ha_card_demographics"):
             _group("patient", "Demographics",
-                   "Basic patient characteristics used to contextualize results.")
+                   'Basic patient characteristics used to contextualize results. '
+                   'Fields marked <span class="ha-required">*</span> are required.')
             c1, c2 = st.columns(2)
             with c1:
                 age = st.number_input(
-                    "Age (years)", min_value=0, max_value=120,
+                    "Age (years) *", min_value=0, max_value=120,
                     value=int(values["age"]),
-                    help="Leave as 0 if not available.",
+                    help="Required. A value of 0 is treated as not provided.",
                 )
             with c2:
                 sex = st.selectbox(
-                    "Sex", SEX_OPTIONS,
+                    "Sex *", SEX_OPTIONS, help="Required.",
                     index=SEX_OPTIONS.index(values["sex"])
                     if values["sex"] in SEX_OPTIONS else 0,
                 )

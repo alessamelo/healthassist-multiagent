@@ -7,7 +7,7 @@ STEPS = [
     ("laboratory", "Laboratory results"),
     ("review", "Review"),
     ("processing", "Processing"),
-    ("report", "Report"),
+    ("report", "Results"),
 ]
 
 

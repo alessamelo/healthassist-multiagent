@@ -15,6 +15,8 @@ from components.patient_form import (build_patient_payload, get_patient_values,
                                      render_patient_form, reset_patient_values)
 from components.progress import render_progress
 from components.report_view import render_report, render_submitted_summary
+from components.validation_view import (is_validation_response,
+                                        render_validation_result)
 from components.ui import callout, disclaimer, footer, html, icon, page_header
 from services.workflow_client import start_job
 
@@ -65,6 +67,11 @@ def _new_assessment() -> None:
 def _edit_and_resubmit() -> None:
     st.session_state[JOB_KEY] = None
     _go("patient")
+
+
+def _edit_labs_and_resubmit() -> None:
+    st.session_state[JOB_KEY] = None
+    _go("laboratory")
 
 
 # ---------------------------------------------------------------------------
@@ -167,9 +174,16 @@ def render_healthassist() -> None:
             st.rerun()
 
     elif step == "report":
-        render_report(job.result, st.session_state.get(PAYLOAD_KEY) or {},
-                      job.finished_at, on_new=_new_assessment,
-                      on_edit=_edit_and_resubmit)
+        payload = st.session_state.get(PAYLOAD_KEY) or {}
+        if is_validation_response(job.result):
+            # Phase 1: the workflow returns the Input Validator response.
+            render_validation_result(job.result, payload, on_new=_new_assessment,
+                                     on_edit_patient=_edit_and_resubmit,
+                                     on_edit_labs=_edit_labs_and_resubmit,
+                                     on_retry=_retry)
+        else:
+            render_report(job.result, payload, job.finished_at,
+                          on_new=_new_assessment, on_edit=_edit_and_resubmit)
 
     if step in ("patient", "laboratory", "review"):
         disclaimer()

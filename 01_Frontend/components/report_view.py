@@ -226,8 +226,19 @@ def render_submitted_summary(payload: dict) -> None:
     labs = payload.get("laboratory_results", [])
     st.markdown("**Laboratory results**")
     if labs:
-        df = pd.DataFrame(labs).rename(columns={
-            "test": "Test", "value": "Value", "unit": "Unit", "date": "Date"})
+        def _interval(ri):
+            if not isinstance(ri, dict):
+                return ""
+            low, high = ri.get("lower"), ri.get("upper")
+            low = "" if low is None else f"{low:g}"
+            high = "" if high is None else f"{high:g}"
+            return f"{low} - {high}".strip(" -") if (low and high) else (
+                f">= {low}" if low else (f"<= {high}" if high else ""))
+        df = pd.DataFrame([{
+            "Test": r.get("test"), "Value": r.get("value"), "Unit": r.get("unit"),
+            "Reference interval": _interval(r.get("reference_interval")),
+            "Date": r.get("date") or "",
+        } for r in labs])
         st.dataframe(df, hide_index=True, use_container_width=True)
     else:
         st.caption("No laboratory results provided")

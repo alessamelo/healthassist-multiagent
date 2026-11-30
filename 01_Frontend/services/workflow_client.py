@@ -10,10 +10,10 @@ This module contains NO clinical logic. It only:
 If the orchestrator is missing or fails, the error is surfaced to the user.
 No mock or placeholder result is ever produced.
 
-Supported entry points in the workflow module (see config.py):
-  - run_workflow(patient_data) -> result
-  - graph / app / workflow       (compiled LangGraph graph)
+Supported entry points in the workflow module (see config.py), in order:
+  - graph / app / workflow       (compiled LangGraph graph, preferred)
   - build_workflow() / build_graph() / ...  (factory returning a compiled graph)
+  - run_workflow(patient_data) -> result
 """
 
 from __future__ import annotations
@@ -70,12 +70,10 @@ def _import_workflow_module():
 
 
 def _resolve_entrypoint(module) -> tuple[str, Any]:
-    """Return ("function", fn) or ("graph", compiled_graph)."""
-    for name in config.WORKFLOW_FUNCTION_NAMES:
-        obj = getattr(module, name, None)
-        if callable(obj) and not hasattr(obj, "invoke"):
-            return "function", obj
+    """Return ("graph", compiled_graph) or ("function", fn).
 
+    Compiled graphs are preferred because they can stream the real execution
+    status of each node to the processing screen."""
     for name in config.WORKFLOW_GRAPH_NAMES:
         obj = getattr(module, name, None)
         if obj is not None and hasattr(obj, "invoke"):
@@ -90,6 +88,11 @@ def _resolve_entrypoint(module) -> tuple[str, Any]:
                 graph = graph.compile()
             if hasattr(graph, "invoke"):
                 return "graph", graph
+
+    for name in config.WORKFLOW_FUNCTION_NAMES:
+        obj = getattr(module, name, None)
+        if callable(obj) and not hasattr(obj, "invoke"):
+            return "function", obj
 
     expected = ", ".join(
         config.WORKFLOW_FUNCTION_NAMES

@@ -47,6 +47,13 @@ def load_env_file(path: Path = PROJECT_ROOT / ".env") -> None:
             os.environ[key] = value
 
 
+def llm_enabled() -> bool:
+    """HEALTHASSIST_USE_LLM=0 turns off every Ollama call (LLMs and embeddings).
+    The tests use it; agents then fall back to their rule-based behaviour."""
+    load_env_file()
+    return os.getenv("HEALTHASSIST_USE_LLM", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
 def base_url() -> str:
     load_env_file()
     return (os.getenv("OLLAMA_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
@@ -86,10 +93,12 @@ def classify_llm_error(exc: BaseException) -> Optional[str]:
     None:          unexpected error (a bug); the caller should re-raise it.
     """
     from langchain_core.exceptions import OutputParserException
+    from pydantic import ValidationError
 
     if isinstance(exc, OllamaUnavailableError):
         return "unavailable"
-    if isinstance(exc, (OllamaError, OutputParserException, json.JSONDecodeError)):
+    if isinstance(exc, (OllamaError, OutputParserException, json.JSONDecodeError,
+                        ValidationError)):
         return "failed"
     if isinstance(exc, (ConnectionError, TimeoutError)):
         return "unavailable"

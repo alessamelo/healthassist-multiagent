@@ -1,92 +1,171 @@
 """
-HealthAssist LangGraph workflow - Phase 2.
+HealthAssist LangGraph workflow (R7: StateGraph with typed state, conditional
+edges and a retry loop).
 
-    START -> input_validator --valid--> patient_data_agent -> END
-                             --invalid / incomplete / error--> END
-
-Validation failures stop the workflow and return the validation errors.
-No laboratory analysis, retrieval, safety screening or clinical integration
-is performed in this phase.
+START -> input_validator --invalid--> END
+             | valid
+             v
+         patient_data_agent -> laboratory_agent -> triage_router
+                                                       |
+      +----------------+-----------------+-------------+------------------+
+      | EMERGENCY      | RENAL           | HEPATIC                        | NEEDS_INFO
+      v                v                 v                                v
+ emergency_report  renal_retrieval   hepatic_retrieval              needs_info_report
+      |                +--------+--------+                                |
+      v                         v                                         v
+     END                  report_writer <-----+                          END
+                                |             | retry (once)
+                                v             |
+                          evidence_checker ---+
+                                | done
+                                v
+                               END
 
 Entry points:
-    graph                                         compiled workflow (frontend)
-    build_workflow(agent=None, patient_agent=None) factory (tests can inject agents)
-    run_workflow(patient_data)                    returns a WorkflowResponse
+    graph                      compiled workflow (used by the frontend)
+    build_workflow(...)        factory; tests inject fake agents
+    run_workflow(patient_data) returns a WorkflowResponse
 """
 
 from __future__ import annotations
 
 import importlib
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from langgraph.graph import END, START, StateGraph
 
-from .routing import (NODE_INPUT_VALIDATOR, NODE_PATIENT_DATA, ROUTE_MAP,
-                      build_response, route_after_validation, workflow_status)
+from . import routing as r
 from .state import INPUT_KEY, HealthAssistState
-
-InputValidatorAgent = importlib.import_module("02_Agents.input_validator_agent").InputValidatorAgent
-PatientDataAgent = importlib.import_module("02_Agents.patient_data_agent").PatientDataAgent
 
 _schemas = importlib.import_module("04_Schemas")
 WorkflowError = _schemas.WorkflowError
+ValidationStatus = _schemas.ValidationStatus
 WorkflowResponse = _schemas.WorkflowResponse
-WorkflowStatus = _schemas.WorkflowStatus
 
 
-def _error(node: str, exc: Exception, what: str) -> "WorkflowError":
-    return WorkflowError(node=node, error_type=type(exc).__name__,
-                         message=f"The {what} failed unexpectedly: {exc}")
+def _agent(module: str, cls: str):
+    return getattr(importlib.import_module(f"02_Agents.{module}"), cls)
 
 
-def _finalize(state: HealthAssistState, update: dict) -> dict:
-    """Attach the overall status and response for the merged state."""
-    merged = {**state, **update}
-    update["workflow_status"] = workflow_status(merged)
-    update["response"] = build_response(merged)
-    return update
+_reports = importlib.import_module("02_Agents.report_writer_agent")
+_checker = importlib.import_module("02_Agents.evidence_checker")
 
 
-def make_input_validator_node(agent: Optional[Any] = None):
-    """input_validator node. Exceptions become an explicit error state."""
-    agent = agent or InputValidatorAgent()
-
-    def input_validator_node(state: HealthAssistState) -> dict:
+# ---------------------------------------------------------------------------
+# Error handling shared by all nodes
+# ---------------------------------------------------------------------------
+def safe_node(name: str, fn: Callable[[HealthAssistState], dict]):
+    """Wrap a node so that:
+      - it does nothing if an earlier node already failed,
+      - an unexpected exception becomes a structured error (not a crash)."""
+    def node(state: HealthAssistState) -> dict:
+        if state.get("error") is not None:
+            return {}
         try:
-            update = {"validation": agent.run(state.get(INPUT_KEY)), "error": None}
-        except Exception as exc:  # noqa: BLE001 - reported as structured error
-            update = {"validation": None,
-                      "error": _error(NODE_INPUT_VALIDATOR, exc, "input validator")}
-        return _finalize(state, update)
-
-    return input_validator_node
-
-
-def make_patient_data_node(agent: Optional[Any] = None):
-    """patient_data_agent node. Runs only on validated data."""
-    agent = agent or PatientDataAgent()
-
-    def patient_data_node(state: HealthAssistState) -> dict:
-        validation = state.get("validation")
-        try:
-            if validation is None or validation.validated_data is None:
-                raise ValueError("no validated data is available")
-            update = {"patient_summary": agent.run(validation.validated_data), "error": None}
-        except Exception as exc:  # noqa: BLE001 - reported as structured error
-            update = {"patient_summary": None,
-                      "error": _error(NODE_PATIENT_DATA, exc, "patient data agent")}
-        return _finalize(state, update)
-
-    return patient_data_node
+            return fn(state)
+        except Exception as exc:  # noqa: BLE001 - reported to the user
+            error = WorkflowError(node=name, error_type=type(exc).__name__,
+                                  message=f"The {name} step failed unexpectedly: {exc}")
+            return {"error": error, "response": r.build_response({**state, "error": error})}
+    return node
 
 
-def build_workflow(agent: Optional[Any] = None, patient_agent: Optional[Any] = None):
+def _data(state: HealthAssistState) -> dict:
+    """The validated patient payload."""
+    return state["validation"].validated_data
+
+
+# ---------------------------------------------------------------------------
+# Graph
+# ---------------------------------------------------------------------------
+def build_workflow(validator: Optional[Any] = None, patient_agent: Optional[Any] = None,
+                   lab_agent: Optional[Any] = None, router: Optional[Any] = None,
+                   retriever: Optional[Any] = None, writer: Optional[Any] = None):
+    """Build and compile the graph. Every agent can be replaced (tests, experiments)."""
+    validator = validator or _agent("input_validator_agent", "InputValidatorAgent")()
+    patient_agent = patient_agent or _agent("patient_data_agent", "PatientDataAgent")()
+    lab_agent = lab_agent or _agent("laboratory_agent", "LaboratoryAgent")()
+    router = router or _agent("triage_router_agent", "TriageRouterAgent")()
+    retriever = retriever or _agent("medical_retrieval_agent", "MedicalRetrievalAgent")()
+    writer = writer or _agent("report_writer_agent", "ReportWriterAgent")()
+
+    # -- node functions (each returns only the keys it changes) -------------
+    def input_validator(state):
+        validation = validator.run(state.get(INPUT_KEY))
+        update = {"validation": validation}
+        if validation.status != ValidationStatus.VALID:
+            # The workflow stops here: return the response for the validation screen.
+            update["response"] = r.build_response({**state, **update})
+        return update
+
+    def patient_data(state):
+        return {"patient_summary": patient_agent.run(_data(state))}
+
+    def laboratory(state):
+        analysis, safety = lab_agent.run(_data(state))
+        return {"laboratory_analysis": analysis, "safety_screening": safety}
+
+    def triage(state):
+        return {"triage": router.run(state["laboratory_analysis"], state["safety_screening"])}
+
+    def retrieval(system: str):
+        def node(state):
+            symptoms = (_data(state).get("symptoms") or {}).get("description") or ""
+            return {"retrieved_evidence": retriever.run(state["laboratory_analysis"],
+                                                        system, symptoms)}
+        return node
+
+    def report_writer(state):
+        previous = state.get("evidence_check")
+        feedback = previous.problems if previous and not previous.passed else []
+        report = writer.run(state["triage"].route, state["laboratory_analysis"],
+                            state["safety_screening"], state.get("retrieved_evidence", []),
+                            _data(state), feedback)
+        return {"final_report": report, "report_attempts": state.get("report_attempts", 0) + 1}
+
+    def evidence_checker(state):
+        evidence = state.get("retrieved_evidence", [])
+        check = _checker.check_report(state["final_report"], evidence,
+                                      state["report_attempts"])
+        update = {"evidence_check": check}
+        if not check.passed and not r.should_retry({**state, **update}):
+            # No more retries: keep only the explanations backed by a source.
+            update["final_report"] = _checker.remove_unsupported(state["final_report"], evidence)
+        return update
+
+    def emergency(state):
+        return {"final_report": _reports.emergency_report(state["safety_screening"])}
+
+    def needs_info(state):
+        return {"final_report": _reports.needs_info_report(state["laboratory_analysis"],
+                                                           state["safety_screening"])}
+
+    # -- nodes ----------------------------------------------------------------
     builder = StateGraph(HealthAssistState)
-    builder.add_node(NODE_INPUT_VALIDATOR, make_input_validator_node(agent))
-    builder.add_node(NODE_PATIENT_DATA, make_patient_data_node(patient_agent))
-    builder.add_edge(START, NODE_INPUT_VALIDATOR)
-    builder.add_conditional_edges(NODE_INPUT_VALIDATOR, route_after_validation, ROUTE_MAP)
-    builder.add_edge(NODE_PATIENT_DATA, END)
+    builder.add_node(r.NODE_INPUT_VALIDATOR, safe_node(r.NODE_INPUT_VALIDATOR, input_validator))
+    for name, fn in [(r.NODE_PATIENT_DATA, patient_data),
+                     (r.NODE_LABORATORY, laboratory),
+                     (r.NODE_TRIAGE, triage),
+                     (r.NODE_EMERGENCY, emergency),
+                     (r.NODE_RENAL_RETRIEVAL, retrieval("renal")),
+                     (r.NODE_HEPATIC_RETRIEVAL, retrieval("hepatic")),
+                     (r.NODE_NEEDS_INFO, needs_info),
+                     (r.NODE_REPORT_WRITER, report_writer),
+                     (r.NODE_EVIDENCE_CHECKER, evidence_checker)]:
+        builder.add_node(name, safe_node(name, fn))
+
+    # -- edges ----------------------------------------------------------------
+    builder.add_edge(START, r.NODE_INPUT_VALIDATOR)
+    builder.add_conditional_edges(r.NODE_INPUT_VALIDATOR, r.route_after_validation, r.ROUTE_MAP)
+    builder.add_edge(r.NODE_PATIENT_DATA, r.NODE_LABORATORY)
+    builder.add_edge(r.NODE_LABORATORY, r.NODE_TRIAGE)
+    builder.add_conditional_edges(r.NODE_TRIAGE, r.route_after_triage, r.TRIAGE_ROUTES)
+    builder.add_edge(r.NODE_RENAL_RETRIEVAL, r.NODE_REPORT_WRITER)
+    builder.add_edge(r.NODE_HEPATIC_RETRIEVAL, r.NODE_REPORT_WRITER)
+    builder.add_edge(r.NODE_REPORT_WRITER, r.NODE_EVIDENCE_CHECKER)
+    builder.add_conditional_edges(r.NODE_EVIDENCE_CHECKER, r.route_after_check, r.CHECK_ROUTES)
+    builder.add_edge(r.NODE_EMERGENCY, END)
+    builder.add_edge(r.NODE_NEEDS_INFO, END)
     return builder.compile()
 
 
@@ -96,4 +175,4 @@ graph = build_workflow()
 def run_workflow(patient_data: Any) -> "WorkflowResponse":
     """Run the workflow once and return the structured response."""
     final_state = graph.invoke({INPUT_KEY: patient_data})
-    return final_state["response"]
+    return r.build_response(final_state)

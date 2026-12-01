@@ -5,6 +5,9 @@ Agent outputs subclass `AgentOutput` and are added as optional fields on
 `WorkflowResponse`:
     Phase 1: ValidationReport  (Input Validator Agent)
     Phase 2: PatientSummary    (Patient Data Agent, patient_summary_schema.py)
+    Phase 3: LaboratoryAnalysis, SafetyScreening, TriageResult, EvidenceChunk,
+             ClinicalReport
+             (analysis_schema.py)
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ class WorkflowStatus(str, Enum):
     VALIDATION_PASSED = "validation_passed"            # validated, no further agent ran
     VALIDATION_FAILED = "validation_failed"            # stopped after validation
     PATIENT_DATA_COMPLETED = "patient_data_completed"  # patient summary produced
+    REPORT_COMPLETED = "report_completed"              # full report produced
     ERROR = "error"
 
 
@@ -105,10 +109,18 @@ class WorkflowResponse(BaseModel):
     message: str
     validation: Optional[ValidationReport] = None
     patient_summary: Optional["PatientSummary"] = None
+    laboratory_analysis: Optional["LaboratoryAnalysis"] = None
+    safety_screening: Optional["SafetyScreening"] = None
+    triage: Optional["TriageResult"] = None
+    retrieved_evidence: List["EvidenceChunk"] = Field(default_factory=list)
+    final_report: Optional["ClinicalReport"] = None
     error: Optional[WorkflowError] = None
     completed_at: datetime = Field(default_factory=_now)
 
 
-from .patient_summary_schema import PatientSummary  # noqa: E402  (avoid circular import)
+# Imported at the end to avoid circular imports.
+from .patient_summary_schema import PatientSummary  # noqa: E402
+from .analysis_schema import (ClinicalReport, EvidenceChunk,  # noqa: E402
+                              LaboratoryAnalysis, SafetyScreening, TriageResult)
 
 WorkflowResponse.model_rebuild()

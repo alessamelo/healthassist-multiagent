@@ -10,6 +10,9 @@ Fill in the last column for every entry: what the team reviewed, changed or reje
 | 2026-11-30 | Claude (Cowork) | Phase 2: Patient Data Agent, Ollama client, workflow extension (2 nodes), patient summary view, tests with mocked LLM | _to complete_ |
 | 2026-11-30 | Claude (Cowork) | Phase 2.5: migration to LangChain (`ChatOllama`, `ChatPromptTemplate`, few-shot prompt, LCEL chain with retry), per-node parameter configuration (R11), README requirements map, this log | _to complete_ |
 
+| 2026-12-01 | Claude Code | Revised proposal (`proposal/Proposal_v2.md`) after the instructor's feedback: scope reduced to renal + hepatic, single synthetic dataset, lab interpretation and urgency triage instead of diagnosis, 4 named routes | _to complete_ |
+| 2026-12-01 | Claude Code | Phase 3 backend: lab tools and rule table, MedlinePlus download + ChromaDB RAG, laboratory agent (RunnableParallel), safety screener, triage router (4 routes, 3 prompting strategies), report writer, evidence checker (retry loop), follow-up agent (memory), new 10-node LangGraph workflow, CLI, tests, README | _to complete_ |
+
 ## Notes
 
 - All test data and few-shot examples are synthetic.

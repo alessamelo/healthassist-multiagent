@@ -1,87 +1,10 @@
-# HealthAssist – Multi-Agent Clinical Support System
+# HealthAssist – Multi-Agent Laboratory Interpretation and Urgency Triage
 
-HealthAssist is a local multi-agent system designed to organize patient information, analyze laboratory results, retrieve relevant medical evidence, and generate preliminary clinical support reports. The system does not provide medical diagnoses or replace professional medical evaluation.
-
-## Project Structure
-
-```text
-healthassist-multiagent/
-│
-├── 00_Dataset_inspection/
-│   └── dataset.ipynb
-│
-├── 01_Frontend/
-│   ├── app.py                  # Page config + top navigation (st.navigation)
-│   ├── config.py               # Paths, orchestrator entry point, report mapping, contacts
-│   ├── navigation.py           # Page registry used for cross-page links
-│   ├── views/                  # One module per main section
-│   │   ├── home.py
-│   │   ├── healthassist.py     # Guided flow: forms -> processing -> report
-│   │   ├── demo.py
-│   │   └── contact.py
-│   ├── components/             # Reusable UI pieces
-│   │   ├── ui.py               # Icons, headers, callouts, disclaimer, footer
-│   │   ├── styles.py           # Loads styles/main.css
-│   │   ├── progress.py
-│   │   ├── patient_form.py
-│   │   ├── laboratory_form.py
-│   │   ├── loading_view.py
-│   │   └── report_view.py
-│   ├── services/
-│   │   └── workflow_client.py  # Runs the LangGraph workflow in a background thread
-│   ├── styles/
-│   │   └── main.css            # Design tokens and component styles
-│   └── assets/                 # Logo, illustrations, icons, demo.mp4
-│
-├── 02_Agents/
-│   ├── __init__.py
-│   ├── input_validator_agent.py        # Phase 1 (implemented)
-│   ├── patient_data_agent.py           # Phase 2 (implemented)
-│   ├── laboratory_agent.py
-│   ├── medical_retrieval_agent.py
-│   ├── safety_screener.py
-│   └── clinical_integration_agent.py
-│
-├── 03_Orchestrator/
-│   ├── __init__.py
-│   ├── workflow.py
-│   ├── routing.py
-│   └── state.py
-│
-├── 04_Schemas/
-│   ├── __init__.py
-│   ├── patient_schema.py
-│   ├── laboratory_schema.py
-│   ├── patient_summary_schema.py       # Phase 2
-│   └── report_schema.py
-│
-├── 05_Services/
-│   ├── __init__.py
-│   ├── ollama_service.py               # Phase 2 (implemented)
-│   ├── retrieval_service.py
-│   └── laboratory_service.py
-│
-├── 06_Knowledge_Base/
-│   ├── documents/
-│   └── chroma_db/
-│
-├── 07_Dataset/
-│   ├── raw/
-│   └── processed/
-│
-├── 08_Tests/
-│   ├── conftest.py
-│   ├── test_schemas.py
-│   ├── test_input_validator.py
-│   ├── test_patient_data_agent.py
-│   ├── test_ollama_service.py
-│   └── test_workflow.py
-│
-├── .env
-├── .gitignore
-├── requirements.txt
-└── README.md
-```
+HealthAssist is a local multi-agent system that interprets **renal and hepatic laboratory
+results**, combines them with the symptoms the user reports, assigns an **urgency level**
+(emergency / prompt / routine) and explains every abnormal value with **citations from
+MedlinePlus**. It does not diagnose and does not replace a health professional.
+All test data is synthetic.
 
 ## Installation and Execution
 
@@ -89,10 +12,24 @@ Requirements: Python 3.10+ and [Ollama](https://ollama.com/download) installed a
 From the repository root:
 
 ```bash
-pip install -r requirements.txt     # 1. Python dependencies (use a virtual environment if you prefer)
-ollama pull qwen2.5:3b              # 2. small model: routing and extraction
-ollama pull qwen2.5:7b              # 3. large model: explanations and reports
-streamlit run 01_Frontend/app.py    # 4. open http://localhost:8501
+pip install -r requirements.txt                                            # 1. dependencies
+for m in qwen2.5:3b qwen2.5:7b nomic-embed-text; do ollama pull $m; done   # 2. models (bash)
+streamlit run 01_Frontend/app.py                                           # 3. open http://localhost:8501
+```
+
+On Windows PowerShell, step 2 is
+`"qwen2.5:3b","qwen2.5:7b","nomic-embed-text" | % { ollama pull $_ }`.
+
+The MedlinePlus pages are already in `06_Knowledge_Base/documents/`. The ChromaDB index is
+built automatically on the first search, which takes about 10 seconds.
+
+Other ways to run it:
+
+```bash
+python -m 03_Orchestrator.cli                 # terminal demo + follow-up chat (memory)
+python -m 05_Services.retrieval_service       # rebuild the vector index
+python 06_Knowledge_Base/download_medlineplus.py   # download the MedlinePlus pages again
+python -m pytest 08_Tests -q                  # tests (no Ollama needed, LLMs are mocked)
 ```
 
 Optional `.env` file in the repository root (the defaults are shown):
@@ -101,99 +38,117 @@ Optional `.env` file in the repository root (the defaults are shown):
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL_SMALL=qwen2.5:3b
 OLLAMA_MODEL_LARGE=qwen2.5:7b
+OLLAMA_EMBED_MODEL=nomic-embed-text
 HEALTHASSIST_USE_LLM=1
 ```
 
-The application also works when Ollama is not running. Validation and rule-based steps still
-complete, and LLM steps report that the model is unavailable.
+The workflow still completes when Ollama is not running or `HEALTHASSIST_USE_LLM=0`.
+In that case the router uses its rules and the report uses a simple template.
 
-<details>
-<summary>Using a virtual environment on Windows</summary>
+## Project Structure
 
-```powershell
-python -m venv .venv_agentes
-.\.venv_agentes\Scripts\Activate.ps1     # CMD: .venv_agentes\Scripts\activate.bat
+```text
+healthassist-multiagent/
+├── 00_Dataset_inspection/      dataset exploration notebook
+├── 01_Frontend/                Streamlit interface (R13)
+├── 02_Agents/                  one file per agent, in workflow order
+│   ├── input_validator_agent.py    checks the submitted data (no LLM)
+│   ├── patient_data_agent.py       organizes patient data; LLM extracts symptoms
+│   ├── laboratory_agent.py         RunnableParallel: renal + hepatic tools + red flags
+│   ├── safety_screener.py          warning-symptom rules with negation
+│   ├── triage_router_agent.py      4 routes: EMERGENCY / RENAL / HEPATIC / NEEDS_INFO
+│   ├── medical_retrieval_agent.py  RAG over MedlinePlus
+│   ├── report_writer_agent.py      LLM report + rule-based emergency / needs-info reports
+│   ├── evidence_checker.py         citation check of the retry loop
+│   ├── follow_up_agent.py          follow-up questions with memory
+│   └── prompts.py                  every ChatPromptTemplate
+├── 03_Orchestrator/
+│   ├── state.py                typed shared state
+│   ├── routing.py              node names, conditional edges, final response
+│   ├── workflow.py             the LangGraph StateGraph
+│   └── cli.py                  terminal demo
+├── 04_Schemas/                 Pydantic models (input, outputs of every agent)
+├── 05_Services/
+│   ├── llm_config.py           model + temperature / top-p / top-k per node
+│   ├── ollama_service.py       ChatOllama factory, LLM error handling
+│   ├── laboratory_service.py   tools: units, reference ranges, eGFR
+│   └── retrieval_service.py    ChromaDB index + search tool
+├── 06_Knowledge_Base/
+│   ├── lab_reference.json      ranges, units, critical values, red-flag terms
+│   ├── download_medlineplus.py downloads the knowledge base
+│   ├── documents/              21 MedlinePlus pages (renal and hepatic)
+│   └── chroma_db/              vector index (generated, not committed)
+├── 08_Tests/                   pytest suite (LLMs mocked)
+└── report/ai_usage_log.md      AI-usage log (report appendix)
 ```
-</details>
+
+## Workflow
+
+```text
+START -> input_validator --invalid--> END
+             | valid
+         patient_data_agent -> laboratory_agent -> triage_router
+                                                       |
+     +----------------+------------------+-------------+---------------+
+     | EMERGENCY      | RENAL            | HEPATIC                     | NEEDS_INFO
+ emergency_report  renal_retrieval   hepatic_retrieval          needs_info_report
+     |                +---------+--------+                             |
+    END                    report_writer <-----+                      END
+                                |              | retry once if a citation is wrong
+                          evidence_checker ----+
+                                | done
+                               END
+```
+
+| Node | What it does | LLM |
+|---|---|---|
+| `input_validator` | Checks types, values and required data | – |
+| `patient_data_agent` | Organizes the data; extracts symptoms from the free text | 3B |
+| `laboratory_agent` | 4 parallel branches: renal tools, hepatic tools, red-flag symptoms, out-of-scope tests. Combines them into findings + urgency | – |
+| `triage_router` | Rules first (red flag → EMERGENCY). Otherwise the LLM picks the route, and it is accepted only if it matches the findings | 3B |
+| `renal_retrieval` / `hepatic_retrieval` | Searches MedlinePlus in ChromaDB, filtered by system | embeddings |
+| `report_writer` | Writes the report using only the retrieved sources, with citations | 7B |
+| `evidence_checker` | Every explanation must cite an existing source; if not, retry once, then drop the unsupported text | – |
+| `emergency_report` / `needs_info_report` | Fixed reports, no LLM | – |
+
+After the report is ready, `FollowUpAgent` answers questions about it and remembers
+the conversation of each session (`thread_id`).
 
 ## Course Requirements Map
 
-| ID | Requirement | Where | Status |
-|---|---|---|---|
-| R1 | ChatPromptTemplates (system role, variables, output format) | `02_Agents/prompts.py` | 1 of 3 (more are added with the next agents) |
-| R2 | Few-shot or CoT | `SYMPTOM_EXTRACTION_PROMPT`: 4 synthetic examples | Done |
-| R3 | Sequential LCEL chain | `patient_data_agent.build_symptom_extraction_chain`: prompt \| llm \| parser \| verifier | Done |
-| R4 | RunnableParallel | Planned: laboratory analysis and evidence retrieval | Pending |
-| R5 | Router with 3+ routes | Validation router (valid / invalid / error). Planned: urgency router | Partial |
-| R6 | Memory | Planned: follow-up questions about the report | Pending |
-| R7 | StateGraph: 4+ nodes, conditional edges, loop/retry | `03_Orchestrator/` (2 nodes and a conditional edge; LCEL retry on parse errors). Planned: report checker loop | Partial |
-| R8 | Tool use | Planned: reference-range tool and retriever | Pending |
-| R9 | Structured output | Pydantic schemas in `04_Schemas/`, JSON parser with schema validation | Done |
-| R10 | Open LLM | Ollama via `langchain-ollama` (`05_Services/ollama_service.py`) | Done |
-| R11 | Parameter tuning per node | `05_Services/llm_config.py` (see table below) | Done for current nodes |
-| R12 | Advanced technique | Multi-agent LangGraph workflow (RAG planned) | In progress |
-| R13 | User interface | Streamlit (`01_Frontend/`) | Done |
+| ID | Requirement | Where |
+|---|---|---|
+| R1 | ChatPromptTemplates (system role, variables, output format) | `02_Agents/prompts.py`: symptom extraction, triage (×3), report writer, follow-up |
+| R2 | Few-shot or CoT | Symptom extraction (4 examples); triage few-shot (4 examples) and CoT |
+| R3 | Sequential LCEL chain | `prompt \| llm \| parser \| verifier/Pydantic` in the patient data, triage and report agents |
+| R4 | RunnableParallel (≥ 2 branches, combined) | `laboratory_agent.build_lab_analysis_chain`: 4 branches → `combine_results` |
+| R5 | Router with ≥ 3 routes | LangGraph conditional edge after `triage_router`: EMERGENCY, RENAL, HEPATIC, NEEDS_INFO |
+| R6 | Memory | `follow_up_agent.py`: LangGraph checkpointer (`InMemorySaver`), one history per `thread_id` |
+| R7 | StateGraph, typed state, ≥ 4 nodes, conditional edges, loop | `03_Orchestrator/`: 10 nodes, 3 conditional edges, `evidence_checker → report_writer` retry loop |
+| R8 | Tool use | `laboratory_service.py`: `check_reference_range`, `convert_units`, `calculate_egfr`; `retrieval_service.search_medlineplus` |
+| R9 | Structured output | Pydantic models in `04_Schemas/`; Ollama JSON-schema output + `JsonOutputParser` |
+| R10 | Open LLM | Qwen2.5 3B / 7B and nomic-embed-text via Ollama |
+| R11 | Parameter tuning per node | `05_Services/llm_config.py` (table below) |
+| R12 | Advanced technique | RAG over MedlinePlus (ChromaDB) |
+| R13 | User interface | Streamlit (`01_Frontend/`) and CLI (`03_Orchestrator/cli.py`) |
 
 ### Inference parameters per node (R11)
 
 | Node | Model | Preset | Temperature | Top-p | Top-k | Justification |
 |---|---|---|---|---|---|---|
-| `symptom_extraction` | small | deterministic | 0.1 | 0.9 | 20 | Faithful copying of the patient's words; a low temperature and a narrow candidate set reduce paraphrasing and invented symptoms |
+| `symptom_extraction` | 3B | deterministic | 0.1 | 0.9 | 20 | Must copy the patient's words, not paraphrase |
+| `triage_router` | 3B | deterministic | 0.1 | 0.9 | 20 | Classification with 4 labels; the same case must always get the same route |
+| `report_writer` | 7B | balanced | 0.6 | 0.9 | 40 | Fluent text for a patient, but close to the sources |
+| `follow_up` | 3B | balanced | 0.6 | 0.9 | 40 | Short natural replies in a chat |
 
-Presets for experiment E1: `deterministic` (0.1 / 0.9 / 20), `balanced` (0.6 / 0.9 / 40) and
-`creative` (1.0 / 0.95 / 100). Run a node with another preset using
-`PatientDataAgent(preset="balanced")` or `get_chat_model(node, preset=...)`.
-
-## Implementation Status
-
-**Phase 1 (implemented):** Pydantic schemas (`04_Schemas`), Input Validator Agent
-(`02_Agents/input_validator_agent.py`) and a minimal LangGraph workflow:
-
-```text
-START -> input_validator -> conditional routing -> END
-           (valid | invalid/incomplete | error)
-```
-
-The validator checks structure, types and values, and confirms that the required information
-(age, sex, and a symptom description or at least one laboratory result) is present. It returns
-one of three statuses: `valid`, `incomplete` or `invalid`. It performs no clinical interpretation.
-Reference intervals are optional. When one is not provided, it is reported as recommended
-information. The other agents, ChromaDB and report generation are not implemented yet.
-
-**Phase 2 (implemented):** Patient Data Agent (`02_Agents/patient_data_agent.py`):
-
-```text
-START -> input_validator --valid--> patient_data_agent -> END
-                         --invalid / incomplete / error--> END
-```
-
-The agent organizes validated data into a `PatientSummary`. It covers demographics, symptoms,
-medical history, medications, data gaps, and a summary text built only from reported values.
-Every value is tagged with its provenance:
-
-- `reported`: entered by the user, preserved as written.
-- `extracted`: taken from the user's own text, with the exact supporting excerpt.
-- `inferred`: derived by a documented rule (for example, the age group).
-
-Ollama is used only to structure the free-text symptom description. This runs as an LCEL chain:
-`SYMPTOM_EXTRACTION_PROMPT` (few-shot) | `ChatOllama` | `JsonOutputParser` | verifier.
-Each LLM item must quote an excerpt that is present in the text, or it is discarded. If Ollama is not running, the agent still
-completes and the description is kept verbatim. Set `HEALTHASSIST_USE_LLM=0` to disable LLM use.
-The tests always run with mocked LLM responses.
-
-Numbered folders cannot be imported with the `import` statement. Use `importlib` from the
-repository root instead:
-
-```python
-import importlib
-workflow = importlib.import_module("03_Orchestrator.workflow")
-response = workflow.run_workflow(payload)   # WorkflowResponse (Pydantic)
-```
+Presets for experiment E1: `deterministic` (0.1 / 0.9 / 20), `balanced` (0.6 / 0.9 / 40),
+`creative` (1.0 / 0.95 / 100). Every LLM agent accepts `preset=...`, and the triage router
+accepts `strategy="zero_shot" | "few_shot" | "cot"` (experiment E2).
 
 ## Frontend and Orchestrator Integration
 
-The frontend sends the patient payload below to the workflow defined in
-`03_Orchestrator/workflow.py`:
+The frontend calls the compiled `graph` from `03_Orchestrator/workflow.py` with
+`{"patient_data": payload}`. The payload has this format:
 
 ```json
 {
@@ -206,47 +161,14 @@ The frontend sends the patient payload below to the workflow defined in
 }
 ```
 
-`workflow.py` must expose one of the following (searched in this order, see `01_Frontend/config.py`):
-
-1. `graph` / `app` / `workflow`: a compiled LangGraph graph (preferred). It is invoked with `{"patient_data": payload}`.
-2. `build_workflow()` / `build_graph()` / `create_workflow()`: a factory that returns the graph.
-3. `run_workflow(patient_data)`: a function that returns the result.
-
-In Phase 1, the final state contains `response` (a `WorkflowResponse`), which the frontend
-displays as a validation result.
-
-When a compiled graph is used, the processing screen lists the graph nodes and marks each
-one as completed when LangGraph actually reports it while streaming. No simulated progress
-is shown. If the orchestrator is missing or raises an error, the error is displayed with a
-retry option. No mock results are ever generated.
-
-The report maps keys of the returned state to report sections. Examples are
-`laboratory_analysis`, `retrieved_evidence`, `safety_screening`, `clinical_integration` and
-`recommendations`. A nested `final_report` dictionary is also supported. Adjust
-`REPORT_SECTIONS` in `config.py` to match `04_Schemas/report_schema.py`. Keys that do not
-match any section are displayed under "Additional Workflow Output", and the complete response
-is always available as JSON.
-
-The demo video is read from `01_Frontend/assets/demo.mp4`.
-
-## Running Tests
-
-To execute the project tests:
-
-```bash
-python -m pytest 08_Tests/ -v
-```
-
-## Technologies
-
-- **Python:** Main programming language.
-- **Streamlit:** Frontend interface.
-- **LangGraph:** Multi-agent workflow orchestration.
-- **LangChain (langchain-core, langchain-ollama):** Prompt templates, LCEL chains, output parsers.
-- **Ollama:** Local LLM inference with open-weight models (Qwen2.5).
-- **ChromaDB:** Vector database for medical knowledge retrieval.
-- **Pydantic:** Data validation and structured schemas.
+- **Validation fails or a node errors:** the state contains `response` (a `WorkflowResponse`),
+  and the frontend shows the validation screen.
+- **The report is produced:** the state keys match the report sections. These are
+  `patient_summary`, `laboratory_analysis`, `retrieved_evidence`, `safety_screening`, and
+  `final_report` → `clinical_integration`, `explanations`, `recommendations`. The triage
+  decision appears under "Additional Workflow Output".
 
 ## Disclaimer
 
-HealthAssist is an experimental clinical support system intended for preliminary information organization and evidence retrieval. Its outputs are not medical diagnoses, prescriptions, or substitutes for professional healthcare evaluation.
+HealthAssist is an educational project. Its outputs are not medical diagnoses, prescriptions,
+or substitutes for professional healthcare evaluation.

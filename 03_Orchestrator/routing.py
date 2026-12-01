@@ -1,9 +1,10 @@
 """
-Routing logic for the HealthAssist workflow (Phase 2).
+Routing logic of the HealthAssist workflow: node names, the three conditional
+edges, and the final response.
 
-START -> input_validator --(valid)--------------> patient_data_agent -> END
-                         --(invalid/incomplete)--> END
-                         --(error)---------------> END
+    route_after_validation   valid -> continue | invalid / error -> END
+    route_after_triage       EMERGENCY | RENAL | HEPATIC | NEEDS_INFO   (R5)
+    route_after_check        retry -> report_writer | done -> END       (R7 loop)
 """
 
 from __future__ import annotations
@@ -19,12 +20,26 @@ _schemas = importlib.import_module("04_Schemas")
 ValidationStatus = _schemas.ValidationStatus
 WorkflowResponse = _schemas.WorkflowResponse
 WorkflowStatus = _schemas.WorkflowStatus
+MAX_ATTEMPTS = importlib.import_module("02_Agents.evidence_checker").MAX_ATTEMPTS
 
+# ---------------------------------------------------------------------------
 # Node names
+# ---------------------------------------------------------------------------
 NODE_INPUT_VALIDATOR = "input_validator"
 NODE_PATIENT_DATA = "patient_data_agent"
+NODE_LABORATORY = "laboratory_agent"
+NODE_TRIAGE = "triage_router"
+NODE_EMERGENCY = "emergency_report"
+NODE_RENAL_RETRIEVAL = "renal_retrieval"
+NODE_HEPATIC_RETRIEVAL = "hepatic_retrieval"
+NODE_NEEDS_INFO = "needs_info_report"
+NODE_REPORT_WRITER = "report_writer"
+NODE_EVIDENCE_CHECKER = "evidence_checker"
 
-# Routes after validation
+
+# ---------------------------------------------------------------------------
+# 1. After validation
+# ---------------------------------------------------------------------------
 ROUTE_VALID = "valid"
 ROUTE_INVALID = "invalid"      # invalid or incomplete input
 ROUTE_ERROR = "error"          # unexpected execution error
@@ -36,30 +51,61 @@ ROUTE_MAP: Dict[str, str] = {
 }
 
 
-def decide_route(state: HealthAssistState) -> str:
-    """Pure decision function based on the validator output."""
-    if state.get("error") is not None:
+def route_after_validation(state: HealthAssistState) -> str:
+    if state.get("error") is not None or state.get("validation") is None:
         return ROUTE_ERROR
-    validation = state.get("validation")
-    if validation is None:
-        return ROUTE_ERROR
-    if validation.status == ValidationStatus.VALID:
+    if state["validation"].status == ValidationStatus.VALID:
         return ROUTE_VALID
     return ROUTE_INVALID
 
 
-def route_after_validation(state: HealthAssistState) -> str:
-    """Conditional-edge function used after the input_validator node."""
-    return decide_route(state)
+# ---------------------------------------------------------------------------
+# 2. After triage (the four named routes)
+# ---------------------------------------------------------------------------
+TRIAGE_ROUTES: Dict[str, str] = {
+    "EMERGENCY": NODE_EMERGENCY,
+    "RENAL": NODE_RENAL_RETRIEVAL,
+    "HEPATIC": NODE_HEPATIC_RETRIEVAL,
+    "NEEDS_INFO": NODE_NEEDS_INFO,
+    ROUTE_ERROR: END,
+}
 
 
+def route_after_triage(state: HealthAssistState) -> str:
+    if state.get("error") is not None or state.get("triage") is None:
+        return ROUTE_ERROR
+    return state["triage"].route.value
+
+
+# ---------------------------------------------------------------------------
+# 3. After the evidence check (retry loop)
+# ---------------------------------------------------------------------------
+CHECK_ROUTES: Dict[str, str] = {"retry": NODE_REPORT_WRITER, "done": END}
+
+
+def should_retry(state: HealthAssistState) -> bool:
+    """Retry only if the check failed, there is evidence to use, and we
+    have not reached the maximum number of attempts."""
+    check = state.get("evidence_check")
+    return (state.get("error") is None and check is not None and not check.passed
+            and bool(state.get("retrieved_evidence"))
+            and state.get("report_attempts", 0) < MAX_ATTEMPTS)
+
+
+def route_after_check(state: HealthAssistState) -> str:
+    return "retry" if should_retry(state) else "done"
+
+
+# ---------------------------------------------------------------------------
+# Final response
+# ---------------------------------------------------------------------------
 def workflow_status(state: HealthAssistState) -> "WorkflowStatus":
-    """Overall status for the current state."""
-    route = decide_route(state)
-    if route == ROUTE_ERROR:
+    if state.get("error") is not None or state.get("validation") is None:
         return WorkflowStatus.ERROR
-    if route == ROUTE_INVALID:
+    if state["validation"].status != ValidationStatus.VALID:
         return WorkflowStatus.VALIDATION_FAILED
+    if state.get("final_report") is not None:
+        return WorkflowStatus.REPORT_COMPLETED
     if state.get("patient_summary") is not None:
         return WorkflowStatus.PATIENT_DATA_COMPLETED
     return WorkflowStatus.VALIDATION_PASSED
@@ -69,15 +115,14 @@ _MESSAGES = {
     WorkflowStatus.VALIDATION_PASSED: "Input validation completed successfully.",
     WorkflowStatus.PATIENT_DATA_COMPLETED:
         "Input validated and patient information organized successfully.",
+    WorkflowStatus.REPORT_COMPLETED: "The laboratory report was generated successfully.",
 }
 
 
 def build_response(state: HealthAssistState) -> "WorkflowResponse":
-    """Structured response reflecting everything produced so far."""
+    """Collect everything produced so far into one structured response."""
     status = workflow_status(state)
-    validation = state.get("validation")
-    error = state.get("error")
-
+    validation, error = state.get("validation"), state.get("error")
     if status == WorkflowStatus.ERROR:
         message = error.message if error else "The validator did not return a result."
     elif status == WorkflowStatus.VALIDATION_FAILED:
@@ -86,9 +131,11 @@ def build_response(state: HealthAssistState) -> "WorkflowResponse":
         message = _MESSAGES[status]
 
     return WorkflowResponse(
-        status=status,
-        message=message,
-        validation=validation,
+        status=status, message=message, validation=validation, error=error,
         patient_summary=state.get("patient_summary"),
-        error=error,
+        laboratory_analysis=state.get("laboratory_analysis"),
+        safety_screening=state.get("safety_screening"),
+        triage=state.get("triage"),
+        retrieved_evidence=state.get("retrieved_evidence") or [],
+        final_report=state.get("final_report"),
     )

@@ -20,6 +20,11 @@ from .patient_summary_schema import (DataGap, DemographicsSummary, ExtractedSymp
                                      MedicationItem, PatientSummary, Provenance,
                                      SourcedValue, SymptomExtractionOutput,
                                      SymptomMention, SymptomSummary)
+from .analysis_schema import (ClinicalReport, EvidenceCheck, EvidenceChunk,
+                              Explanation, Flag, LabFinding, LaboratoryAnalysis,
+                              Recommendations, ReportDraft, Route, SafetyScreening,
+                              Severity, TriageDecision, TriageResult,
+                              TriageWithReasoning, Urgency)
 
 __all__ = [
     "LaboratoryResult", "ReferenceInterval",
@@ -29,4 +34,8 @@ __all__ = [
     "PatientSummary", "DemographicsSummary", "SymptomSummary", "ExtractedSymptom",
     "MedicalHistoryItem", "MedicationItem", "DataGap", "SourcedValue",
     "Provenance", "ExtractionMethod", "SymptomMention", "SymptomExtractionOutput",
+    "Route", "Urgency", "Flag", "Severity", "LabFinding", "LaboratoryAnalysis",
+    "SafetyScreening", "TriageDecision", "TriageWithReasoning", "TriageResult",
+    "EvidenceChunk", "Explanation", "ReportDraft", "Recommendations", "ClinicalReport",
+    "EvidenceCheck",
 ]

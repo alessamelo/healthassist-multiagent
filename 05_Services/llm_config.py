@@ -64,6 +64,40 @@ NODE_CONFIGS: Dict[str, NodeLLMConfig] = {
             "latency low on a laptop."
         ),
     ),
+    "triage_router": NodeLLMConfig(
+        node="triage_router",
+        model_role="small",
+        preset="deterministic",
+        params=PRESETS["deterministic"],
+        justification=(
+            "Routing is a classification with four fixed labels. The same case must "
+            "always get the same route, so randomness is kept minimal (temperature "
+            "0.1, top-k 20). A small model is fast enough for a one-word decision."
+        ),
+    ),
+    "report_writer": NodeLLMConfig(
+        node="report_writer",
+        model_role="large",
+        preset="balanced",
+        params=PRESETS["balanced"],
+        justification=(
+            "The report must read naturally for a patient, so a moderate temperature "
+            "(0.6) gives fluent wording, while top-p 0.9 and top-k 40 keep the text "
+            "close to the retrieved sources. The larger model writes clearer "
+            "explanations and follows the citation rules more reliably."
+        ),
+    ),
+    "follow_up": NodeLLMConfig(
+        node="follow_up",
+        model_role="small",
+        preset="balanced",
+        params=PRESETS["balanced"],
+        justification=(
+            "Follow-up answers are short conversational replies grounded in the "
+            "stored report. Balanced settings keep them natural but on-topic; the "
+            "small model answers quickly in a chat."
+        ),
+    ),
 }
 
 

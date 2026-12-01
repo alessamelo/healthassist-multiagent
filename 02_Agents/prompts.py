@@ -7,9 +7,11 @@ Every LLM call in HealthAssist uses a ChatPromptTemplate defined here, with:
   - explicit output-format instructions (JSON schema from a LangChain parser).
 
 Prompts:
-    SYMPTOM_EXTRACTION_PROMPT   few-shot (4 examples)   Patient Data Agent
+    SYMPTOM_EXTRACTION_PROMPT   few-shot (4 examples)          Patient Data Agent
+    TRIAGE_PROMPTS              zero-shot / few-shot / CoT     Triage Router (E2)
+    REPORT_WRITER_PROMPT        citation-required report       Report Writer
+    FOLLOW_UP_PROMPT            chat with memory               Follow-up Agent (R6)
 
-Prompts for the next agents are added here as they are implemented.
 All examples are synthetic.
 """
 
@@ -18,7 +20,8 @@ from __future__ import annotations
 import json
 
 from langchain_core.prompts import (ChatPromptTemplate,
-                                    FewShotChatMessagePromptTemplate)
+                                    FewShotChatMessagePromptTemplate,
+                                    MessagesPlaceholder)
 
 # ---------------------------------------------------------------------------
 # SYMPTOM EXTRACTION (Patient Data Agent) - few-shot
@@ -101,4 +104,126 @@ SYMPTOM_EXTRACTION_PROMPT = ChatPromptTemplate.from_messages([
     ("system", SYMPTOM_EXTRACTION_SYSTEM),
     _few_shot,
     ("human", 'Patient description:\n"""\n{description}\n"""'),
+])
+
+
+# ---------------------------------------------------------------------------
+# TRIAGE ROUTER - three prompting strategies (compared in experiment E2)
+# ---------------------------------------------------------------------------
+TRIAGE_SYSTEM = """\
+You are the triage router of a laboratory-interpretation assistant for renal \
+(kidney) and hepatic (liver) blood tests. You do not diagnose. You only choose \
+which route the case must follow.
+
+Routes:
+- EMERGENCY: the case lists at least one red flag (warning symptom or critical value).
+- RENAL: the abnormal values are mainly kidney tests (creatinine, BUN, eGFR, \
+potassium, sodium).
+- HEPATIC: the abnormal values are mainly liver tests (ALT, AST, ALP, bilirubin, \
+albumin).
+- NEEDS_INFO: there are no abnormal kidney or liver values, or the data is not enough.
+
+If both systems are abnormal, choose the one with the most severe finding \
+(critical > marked > mild); if equal, the one with more abnormal values.
+
+Output format:
+{format_instructions}
+Return only the JSON object."""
+
+TRIAGE_COT_SYSTEM = TRIAGE_SYSTEM.replace("Output format:", """\
+Think step by step and write your reasoning in the "reasoning" field:
+1. Are there red flags? If yes, the route is EMERGENCY.
+2. List the abnormal kidney values and the abnormal liver values.
+3. If there are none, the route is NEEDS_INFO.
+4. Otherwise compare severity and number, and choose RENAL or HEPATIC.
+
+Output format:""")
+
+_TRIAGE_HUMAN = "Case:\n{case}"
+
+# One synthetic example per route.
+TRIAGE_EXAMPLES = [
+    {"case": "Red flags: confusion\nAbnormal values: total bilirubin 4.1 mg/dL (high, marked)",
+     "output": {"route": "EMERGENCY", "reason": "A red flag (confusion) is present."}},
+    {"case": "Red flags: none\nAbnormal values: creatinine 2.3 mg/dL (high, mild); "
+             "BUN 38 mg/dL (high, mild)",
+     "output": {"route": "RENAL", "reason": "Only kidney values are abnormal."}},
+    {"case": "Red flags: none\nAbnormal values: ALT 240 U/L (high, marked); "
+             "creatinine 1.4 mg/dL (high, mild)",
+     "output": {"route": "HEPATIC", "reason": "The most severe finding is a liver value."}},
+    {"case": "Red flags: none\nAbnormal values: none\nOut-of-scope tests: glucose",
+     "output": {"route": "NEEDS_INFO", "reason": "No kidney or liver value is abnormal."}},
+]
+
+_triage_few_shot = FewShotChatMessagePromptTemplate(
+    examples=[{"case": e["case"], "output": json.dumps(e["output"])} for e in TRIAGE_EXAMPLES],
+    example_prompt=ChatPromptTemplate.from_messages([("human", _TRIAGE_HUMAN), ("ai", "{output}")]),
+)
+
+TRIAGE_PROMPTS = {
+    "zero_shot": ChatPromptTemplate.from_messages([
+        ("system", TRIAGE_SYSTEM), ("human", _TRIAGE_HUMAN)]),
+    "few_shot": ChatPromptTemplate.from_messages([
+        ("system", TRIAGE_SYSTEM), _triage_few_shot, ("human", _TRIAGE_HUMAN)]),
+    "cot": ChatPromptTemplate.from_messages([
+        ("system", TRIAGE_COT_SYSTEM), ("human", _TRIAGE_HUMAN)]),
+}
+
+
+# ---------------------------------------------------------------------------
+# REPORT WRITER - grounded in the retrieved MedlinePlus passages
+# ---------------------------------------------------------------------------
+REPORT_WRITER_SYSTEM = """\
+You write a short, plain-language laboratory report for a patient. You do NOT \
+diagnose and you do NOT prescribe.
+
+Rules:
+1. Use ONLY the information in the SOURCES. Do not add medical facts from memory.
+2. Every explanation must cite the ids of the sources it uses (e.g. ["S1"]).
+3. Explain at most 3 abnormal values. Say what they "can be associated with", \
+never that the patient "has" a disease.
+4. Keep the urgency level given in the case; do not change it.
+5. next_steps: 2-4 practical actions (e.g. "Share these results with your doctor").
+6. missing_information: data that would help a doctor (e.g. "previous creatinine \
+results to compare").
+
+Output format:
+{format_instructions}
+Return only the JSON object."""
+
+REPORT_WRITER_HUMAN = """\
+CASE
+Route: {route}
+Urgency level: {urgency}
+Patient: {patient}
+Symptoms: {symptoms}
+Abnormal values:
+{findings}
+
+SOURCES
+{sources}
+{feedback}"""
+
+REPORT_WRITER_PROMPT = ChatPromptTemplate.from_messages([
+    ("system", REPORT_WRITER_SYSTEM),
+    ("human", REPORT_WRITER_HUMAN),
+])
+
+
+# ---------------------------------------------------------------------------
+# FOLLOW-UP QUESTIONS - conversation memory (R6)
+# ---------------------------------------------------------------------------
+FOLLOW_UP_SYSTEM = """\
+You answer follow-up questions about the patient's HealthAssist report below. \
+Use only the report and the conversation so far. If the answer is not in the \
+report, say so and suggest asking a health professional. Never diagnose. \
+Answer in 2-4 short sentences.
+
+REPORT (JSON):
+{report}"""
+
+FOLLOW_UP_PROMPT = ChatPromptTemplate.from_messages([
+    ("system", FOLLOW_UP_SYSTEM),
+    MessagesPlaceholder("history"),
+    ("human", "{question}"),
 ])

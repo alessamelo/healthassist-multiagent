@@ -80,8 +80,17 @@ def _data(state: HealthAssistState) -> dict:
 # ---------------------------------------------------------------------------
 def build_workflow(validator: Optional[Any] = None, patient_agent: Optional[Any] = None,
                    lab_agent: Optional[Any] = None, router: Optional[Any] = None,
-                   retriever: Optional[Any] = None, writer: Optional[Any] = None):
-    """Build and compile the graph. Every agent can be replaced (tests, experiments)."""
+                   retriever: Optional[Any] = None, writer: Optional[Any] = None,
+                   max_report_attempts: Optional[int] = None):
+    """Build and compile the graph. Every agent can be replaced (tests, experiments).
+
+    max_report_attempts: report-writer attempts allowed by the evidence-checker
+    loop. None keeps the production value (evidence_checker.MAX_ATTEMPTS = 2);
+    1 disables the reflection/retry loop (experiment E3, condition B).
+    """
+    max_attempts = r.MAX_ATTEMPTS if max_report_attempts is None else int(max_report_attempts)
+    if max_attempts < 1:
+        raise ValueError("max_report_attempts must be at least 1")
     validator = validator or _agent("input_validator_agent", "InputValidatorAgent")()
     patient_agent = patient_agent or _agent("patient_data_agent", "PatientDataAgent")()
     lab_agent = lab_agent or _agent("laboratory_agent", "LaboratoryAgent")()
@@ -128,7 +137,7 @@ def build_workflow(validator: Optional[Any] = None, patient_agent: Optional[Any]
         check = _checker.check_report(state["final_report"], evidence,
                                       state["report_attempts"])
         update = {"evidence_check": check}
-        if not check.passed and not r.should_retry({**state, **update}):
+        if not check.passed and not r.should_retry({**state, **update}, max_attempts):
             # No more retries: keep only the explanations backed by a source.
             update["final_report"] = _checker.remove_unsupported(state["final_report"], evidence)
         return update
@@ -163,7 +172,9 @@ def build_workflow(validator: Optional[Any] = None, patient_agent: Optional[Any]
     builder.add_edge(r.NODE_RENAL_RETRIEVAL, r.NODE_REPORT_WRITER)
     builder.add_edge(r.NODE_HEPATIC_RETRIEVAL, r.NODE_REPORT_WRITER)
     builder.add_edge(r.NODE_REPORT_WRITER, r.NODE_EVIDENCE_CHECKER)
-    builder.add_conditional_edges(r.NODE_EVIDENCE_CHECKER, r.route_after_check, r.CHECK_ROUTES)
+    builder.add_conditional_edges(r.NODE_EVIDENCE_CHECKER,
+                                  lambda state: r.route_after_check(state, max_attempts),
+                                  r.CHECK_ROUTES)
     builder.add_edge(r.NODE_EMERGENCY, END)
     builder.add_edge(r.NODE_NEEDS_INFO, END)
     return builder.compile()

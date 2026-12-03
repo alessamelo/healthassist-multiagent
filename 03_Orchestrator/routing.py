@@ -83,17 +83,20 @@ def route_after_triage(state: HealthAssistState) -> str:
 CHECK_ROUTES: Dict[str, str] = {"retry": NODE_REPORT_WRITER, "done": END}
 
 
-def should_retry(state: HealthAssistState) -> bool:
+def should_retry(state: HealthAssistState, max_attempts: int = MAX_ATTEMPTS) -> bool:
     """Retry only if the check failed, there is evidence to use, and we
-    have not reached the maximum number of attempts."""
+    have not reached the maximum number of attempts.
+
+    `max_attempts` defaults to the production value (MAX_ATTEMPTS = 2);
+    max_attempts=1 disables the retry loop (experiment E3, condition B)."""
     check = state.get("evidence_check")
     return (state.get("error") is None and check is not None and not check.passed
             and bool(state.get("retrieved_evidence"))
-            and state.get("report_attempts", 0) < MAX_ATTEMPTS)
+            and state.get("report_attempts", 0) < max_attempts)
 
 
-def route_after_check(state: HealthAssistState) -> str:
-    return "retry" if should_retry(state) else "done"
+def route_after_check(state: HealthAssistState, max_attempts: int = MAX_ATTEMPTS) -> str:
+    return "retry" if should_retry(state, max_attempts) else "done"
 
 
 # ---------------------------------------------------------------------------

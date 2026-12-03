@@ -7,3 +7,7 @@ __pycache__/
 
 07_Dataset/raw/*
 06_Knowledge_Base/chroma_db/
+# Experiment smoke runs (notebook checks, not results)
+experiments/*/results/smoke/
+experiments/*/plots/smoke/
+.ipynb_checkpoints/

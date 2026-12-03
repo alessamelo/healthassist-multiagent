@@ -83,6 +83,7 @@ healthassist-multiagent/
 │   ├── documents/              21 MedlinePlus pages (renal and hepatic)
 │   └── chroma_db/              vector index (generated, not committed)
 ├── 08_Tests/                   pytest suite (LLMs mocked)
+├── experiments/                E1-E3 notebooks, shared test set, results (see experiments/README.md)
 └── report/ai_usage_log.md      AI-usage log (report appendix)
 ```
 
@@ -190,6 +191,21 @@ Limitations:
 Presets for experiment E1: `deterministic` (0.1 / 0.9 / 20), `balanced` (0.6 / 0.9 / 40),
 `creative` (1.0 / 0.95 / 100). Every LLM agent accepts `preset=...`, and the triage router
 accepts `strategy="zero_shot" | "few_shot" | "cot"` (experiment E2).
+
+## Experimental Evaluation (E1-E3)
+
+The experiments that justify these choices are in [`experiments/`](experiments/README.md),
+all on the shared test set `experiments/test_cases.json` (21 cases, all four routes):
+
+| Exp. | Question | Notebook |
+|---|---|---|
+| E1 | Inference presets of the report writer: quality, consistency, latency | [`experiments/E1/E1_parameters.ipynb`](experiments/E1/E1_parameters.ipynb) |
+| E2 | Zero-shot vs few-shot vs CoT prompts of the triage router | [`experiments/E2/E2_prompting.ipynb`](experiments/E2/E2_prompting.ipynb) |
+| E3 | Workflow with vs without the evidence-checker retry loop | [`experiments/E3/E3_agent_strategies.ipynb`](experiments/E3/E3_agent_strategies.ipynb) |
+
+`build_workflow(max_report_attempts=1)` disables the retry loop for E3; the default keeps the
+production behaviour. A documented failure from the executed traces is in
+[`experiments/failure_case.md`](experiments/failure_case.md).
 
 ## Frontend and Orchestrator Integration
 

@@ -1,15 +1,57 @@
-# HealthAssist – Multi-Agent Laboratory Interpretation and Urgency Triage
+# HealthAssist
 
-HealthAssist is a local multi-agent system that interprets **renal and hepatic laboratory
-results**, combines them with the symptoms the user reports, assigns an **urgency level**
-(emergency / prompt / routine) and explains every abnormal value with **citations from
-MedlinePlus**. It does not diagnose and does not replace a health professional.
-All test data is synthetic.
+**A local multi-agent assistant that explains kidney and liver blood tests, with cited sources
+and an urgency level.**
 
-## Installation and Execution
+You enter a patient's age, sex, symptoms and laboratory results. HealthAssist then:
 
-Requirements: Python 3.10+ and [Ollama](https://ollama.com/download) installed and running.
-From the repository root:
+1. finds which kidney and liver values are outside the normal range;
+2. decides how soon the patient should see a doctor: **emergency**, **prompt** or **routine**;
+3. explains each abnormal value in plain language, citing the
+   [MedlinePlus](https://medlineplus.gov) page it used;
+4. answers follow-up questions about the report.
+
+Everything runs on your own computer with open models (Qwen2.5 through
+[Ollama](https://ollama.com)), so no patient data leaves the machine.
+
+> **Important:** HealthAssist is a university project (Intelligent Agents, Yachay Tech, by
+> Alessa Melo and Daniel Troya). It does not diagnose and does not replace a health
+> professional. All the data in this repository is synthetic.
+
+## Demo Video
+
+[![HealthAssist demo video (3:37)](report/demo_thumbnail.jpg)](video_example.mp4)
+
+Click the image to open the video ([`video_example.mp4`](video_example.mp4)). If GitHub does
+not play it in the page, use **View raw** or the download button.
+
+The video runs three synthetic patients from the test set (`experiments/test_cases.json`)
+through the web app:
+
+| Case | Laboratory results | Route | Urgency |
+|---|---|---|---|
+| TC01 | Creatinine slightly high (1.4 mg/dL) | RENAL | routine |
+| TC02 | eGFR mildly low (51 mL/min/1.73 m², calculated from creatinine) | RENAL | routine |
+| TC08 | No kidney or liver value outside its range | NEEDS_INFO | routine |
+
+For each case it shows the patient form, the agents working step by step, the report with its
+MedlinePlus sources, the JSON download and the follow-up chat.
+
+## Contents
+
+- [Quick Start](#quick-start)
+- [How to Use the App](#how-to-use-the-app)
+- [How It Works](#how-it-works)
+- [Follow-up Questions (Conversation Memory)](#follow-up-questions-conversation-memory)
+- [Course Requirements Map](#course-requirements-map)
+- [Experimental Evaluation (E1-E3)](#experimental-evaluation-e1-e3)
+- [Project Structure](#project-structure)
+- [Frontend and Orchestrator Integration](#frontend-and-orchestrator-integration)
+
+## Quick Start
+
+You need **Python 3.10+** and **[Ollama](https://ollama.com/download)** installed and
+running. From the repository root:
 
 ```bash
 pip install -r requirements.txt                                            # 1. dependencies
@@ -20,10 +62,30 @@ streamlit run 01_Frontend/app.py                                           # 3. 
 On Windows PowerShell, step 2 is
 `"qwen2.5:3b","qwen2.5:7b","nomic-embed-text" | % { ollama pull $_ }`.
 
-The MedlinePlus pages are already in `06_Knowledge_Base/documents/`. The ChromaDB index is
-built automatically on the first search, which takes about 10 seconds.
+The models are downloaded only once (about 7 GB in total). The MedlinePlus pages are already
+in `06_Knowledge_Base/documents/`, and the search index (ChromaDB) is built automatically on
+the first search, which takes about 10 seconds.
 
-Other ways to run it:
+## How to Use the App
+
+1. Open **HealthAssist** in the top navigation bar.
+2. **Patient information:** age, sex, the symptoms in the patient's own words, previous
+   conditions and medications.
+3. **Laboratory results:** one row per test (name, value, unit and date). The reference range
+   of the patient's laboratory is optional.
+4. **Review** the data and click **Run HealthAssist analysis**. The screen shows each agent as
+   it finishes.
+5. **Read the report.** The *At a glance* box gives the urgency level and the recommended
+   professional; the tabs show the explanations with their sources, the table of values,
+   the retrieved passages, the patient data and how the report was made.
+6. **Ask a follow-up question** below the report, for example "What does a high creatinine
+   value mean?".
+
+HealthAssist interprets ten tests: creatinine, BUN, eGFR, potassium and sodium (kidney), and
+ALT, AST, alkaline phosphatase, total bilirubin and albumin (liver). Other tests, such as
+glucose, are listed as not interpreted.
+
+### Other Ways to Run It
 
 ```bash
 python -m 03_Orchestrator.cli                 # terminal demo + follow-up chat (memory)
@@ -45,49 +107,11 @@ HEALTHASSIST_USE_LLM=1
 The workflow still completes when Ollama is not running or `HEALTHASSIST_USE_LLM=0`.
 In that case the router uses its rules and the report uses a simple template.
 
-## Project Structure
+## How It Works
 
-```text
-healthassist-multiagent/
-├── 00_Dataset_inspection/      dataset exploration notebook
-├── 01_Frontend/                Streamlit interface (R13)
-│   ├── components/report_view.py      report page: overview, tabs, chat
-│   ├── components/report_sections.py  plain-language HTML of each report part
-│   ├── components/follow_up_chat.py   follow-up chat below the report
-│   └── services/follow_up_client.py   bridge to FollowUpAgent (thread_id, errors)
-├── 02_Agents/                  one file per agent, in workflow order
-│   ├── input_validator_agent.py    checks the submitted data (no LLM)
-│   ├── patient_data_agent.py       organizes patient data; LLM extracts symptoms
-│   ├── laboratory_agent.py         RunnableParallel: renal + hepatic tools + red flags
-│   ├── safety_screener.py          warning-symptom rules with negation
-│   ├── triage_router_agent.py      4 routes: EMERGENCY / RENAL / HEPATIC / NEEDS_INFO
-│   ├── medical_retrieval_agent.py  RAG over MedlinePlus
-│   ├── report_writer_agent.py      LLM report + rule-based emergency / needs-info reports
-│   ├── evidence_checker.py         citation check of the retry loop
-│   ├── follow_up_agent.py          follow-up questions with memory (UI chat + CLI)
-│   └── prompts.py                  every ChatPromptTemplate
-├── 03_Orchestrator/
-│   ├── state.py                typed shared state
-│   ├── routing.py              node names, conditional edges, final response
-│   ├── workflow.py             the LangGraph StateGraph
-│   └── cli.py                  terminal demo
-├── 04_Schemas/                 Pydantic models (input, outputs of every agent)
-├── 05_Services/
-│   ├── llm_config.py           model + temperature / top-p / top-k per node
-│   ├── ollama_service.py       ChatOllama factory, LLM error handling
-│   ├── laboratory_service.py   tools: units, reference ranges, eGFR
-│   └── retrieval_service.py    ChromaDB index + search tool
-├── 06_Knowledge_Base/
-│   ├── lab_reference.json      ranges, units, critical values, red-flag terms
-│   ├── download_medlineplus.py downloads the knowledge base
-│   ├── documents/              21 MedlinePlus pages (renal and hepatic)
-│   └── chroma_db/              vector index (generated, not committed)
-├── 08_Tests/                   pytest suite (LLMs mocked)
-├── experiments/                E1-E3 notebooks, shared test set, results (see experiments/README.md)
-└── report/ai_usage_log.md      AI-usage log (report appendix)
-```
-
-## Workflow
+HealthAssist is a LangGraph graph of ten steps (nodes) that share one typed state. Rules and
+Python tools take every safety decision (lab interpretation, urgency, emergencies); the
+language models only extract the symptoms, propose a route and write the explanations.
 
 ```text
 START -> input_validator --invalid--> END
@@ -206,6 +230,51 @@ all on the shared test set `experiments/test_cases.json` (21 cases, all four rou
 `build_workflow(max_report_attempts=1)` disables the retry loop for E3; the default keeps the
 production behaviour. A documented failure from the executed traces is in
 [`experiments/failure_case.md`](experiments/failure_case.md).
+
+## Project Structure
+
+```text
+healthassist-multiagent/
+├── 00_Dataset_inspection/      dataset exploration notebook
+├── 01_Frontend/                Streamlit interface (R13)
+│   ├── components/report_view.py      report page: overview, tabs, chat
+│   ├── components/report_sections.py  plain-language HTML of each report part
+│   ├── components/follow_up_chat.py   follow-up chat below the report
+│   └── services/follow_up_client.py   bridge to FollowUpAgent (thread_id, errors)
+├── 02_Agents/                  one file per agent, in workflow order
+│   ├── input_validator_agent.py    checks the submitted data (no LLM)
+│   ├── patient_data_agent.py       organizes patient data; LLM extracts symptoms
+│   ├── laboratory_agent.py         RunnableParallel: renal + hepatic tools + red flags
+│   ├── safety_screener.py          warning-symptom rules with negation
+│   ├── triage_router_agent.py      4 routes: EMERGENCY / RENAL / HEPATIC / NEEDS_INFO
+│   ├── medical_retrieval_agent.py  RAG over MedlinePlus
+│   ├── report_writer_agent.py      LLM report + rule-based emergency / needs-info reports
+│   ├── evidence_checker.py         citation check of the retry loop
+│   ├── follow_up_agent.py          follow-up questions with memory (UI chat + CLI)
+│   └── prompts.py                  every ChatPromptTemplate
+├── 03_Orchestrator/
+│   ├── state.py                typed shared state
+│   ├── routing.py              node names, conditional edges, final response
+│   ├── workflow.py             the LangGraph StateGraph
+│   └── cli.py                  terminal demo
+├── 04_Schemas/                 Pydantic models (input, outputs of every agent)
+├── 05_Services/
+│   ├── llm_config.py           model + temperature / top-p / top-k per node
+│   ├── ollama_service.py       ChatOllama factory, LLM error handling
+│   ├── laboratory_service.py   tools: units, reference ranges, eGFR
+│   └── retrieval_service.py    ChromaDB index + search tool
+├── 06_Knowledge_Base/
+│   ├── lab_reference.json      ranges, units, critical values, red-flag terms
+│   ├── download_medlineplus.py downloads the knowledge base
+│   ├── documents/              21 MedlinePlus pages (renal and hepatic)
+│   └── chroma_db/              vector index (generated, not committed)
+├── 08_Tests/                   pytest suite (LLMs mocked)
+├── experiments/                E1-E3 notebooks, shared test set, results (see experiments/README.md)
+├── report/
+│   ├── ai_usage_log.md         AI-usage log (report appendix)
+│   └── demo_thumbnail.jpg      cover image of the demo video
+└── video_example.mp4           demo video (3:37)
+```
 
 ## Frontend and Orchestrator Integration
 

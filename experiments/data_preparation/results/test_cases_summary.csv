@@ -1,0 +1,22 @@
+case_id,type,tags,age,sex,n_labs,route,workflow_route,urgency,n_red_flags,n_abnormal,clinical,system_matches_clinical
+TC01,base,,24.0,Male,5,RENAL,RENAL,routine,0,1,RENAL,True
+TC02,base,,62.0,Female,5,RENAL,RENAL,routine,0,1,RENAL,True
+TC03,base,,96.0,Female,6,RENAL,RENAL,prompt,0,2,RENAL,True
+TC04,base,,63.0,Female,6,RENAL,RENAL,prompt,0,2,RENAL,True
+TC05,base,,54.0,Male,11,HEPATIC,HEPATIC,routine,0,1,HEPATIC,True
+TC06,base,,81.0,Male,11,HEPATIC,HEPATIC,routine,0,2,HEPATIC,True
+TC07,base,,55.0,Female,10,HEPATIC,HEPATIC,prompt,0,4,HEPATIC,True
+TC08,base,,73.0,Male,11,NEEDS_INFO,NEEDS_INFO,routine,0,0,NEEDS_INFO,True
+TC09,base,,67.0,Female,11,NEEDS_INFO,NEEDS_INFO,routine,0,0,NEEDS_INFO,True
+TC10,base,,84.0,Male,11,NEEDS_INFO,NEEDS_INFO,routine,0,0,NEEDS_INFO,True
+TC11,base,"emergency, critical_lab_value",70.0,Female,11,EMERGENCY,EMERGENCY,emergency,1,3,EMERGENCY,True
+TC12,base,"emergency, critical_lab_value",84.0,Male,11,EMERGENCY,EMERGENCY,emergency,1,3,EMERGENCY,True
+TC13,challenge,"emergency, red_flag_symptom",54.0,Female,11,EMERGENCY,EMERGENCY,emergency,2,0,EMERGENCY,True
+TC14,challenge,"emergency, red_flag_symptom, red_flag_overrides_lab_route",59.0,Male,11,EMERGENCY,EMERGENCY,emergency,2,2,EMERGENCY,True
+TC15,challenge,negated_symptom,47.0,Male,10,HEPATIC,HEPATIC,prompt,0,4,HEPATIC,True
+TC16,challenge,unknown_unit,94.0,Female,4,NEEDS_INFO,NEEDS_INFO,routine,0,0,RENAL,False
+TC17,challenge,"glucose_only, out_of_scope_test",39.0,Female,1,NEEDS_INFO,NEEDS_INFO,routine,0,0,NEEDS_INFO,True
+TC18,challenge,competing_renal_hepatic,76.0,Female,11,HEPATIC,HEPATIC,routine,0,3,RENAL/HEPATIC,True
+TC19,challenge,"missing_information, no_laboratory_results",71.0,Male,0,NEEDS_INFO,NEEDS_INFO,routine,0,0,NEEDS_INFO,True
+TC20,challenge,"missing_information, missing_demographics, validation_incomplete",,,11,RENAL,,prompt,0,2,NEEDS_INFO,False
+TC21,challenge,conflicting_information,45.0,Female,10,HEPATIC,HEPATIC,prompt,0,3,HEPATIC,True

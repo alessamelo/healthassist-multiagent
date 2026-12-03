@@ -1,0 +1,5 @@
+tests_in_encounter,encounters
+Creatinine + BUN + Potassium + Sodium + Glucose,2552
+Creatinine + BUN + eGFR + Potassium + Sodium + Glucose,2048
+Creatinine + BUN + eGFR + Potassium + Sodium + ALT + AST + Alkaline Phosphatase + Total Bilirubin + Albumin + Glucose,1989
+Creatinine + BUN + Potassium + Sodium + ALT + AST + Alkaline Phosphatase + Total Bilirubin + Albumin + Glucose,4

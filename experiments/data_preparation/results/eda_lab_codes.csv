@@ -1,0 +1,28 @@
+test,CODE,DESCRIPTION,UNITS,results,patients,non_numeric
+ALT,1742-6,Alanine aminotransferase [Enzymatic activity/volume] in Serum or Plasma,U/L,2239,201,0
+ALT,1742-6,ALT (Elevated),[iU]/L,4,4,0
+AST,1920-8,Aspartate aminotransferase [Enzymatic activity/volume] in Serum or Plasma,U/L,2239,201,0
+AST,1920-8,AST (Elevated),[iU]/L,4,4,0
+Albumin,1751-7,Albumin [Mass/volume] in Serum or Plasma,g/dL,2239,201,0
+Albumin,1751-7,Albumin,g/dL,4,4,0
+Alkaline Phosphatase,6768-6,Alkaline phosphatase [Enzymatic activity/volume] in Serum or Plasma,U/L,2239,201,0
+Alkaline Phosphatase,6768-6,Alkaline Phosphatase,[iU]/L,4,4,0
+BUN,6299-2,Urea Nitrogen,mg/dL,6435,435,0
+BUN,3094-0,Urea nitrogen [Mass/volume] in Serum or Plasma,mg/dL,480,60,0
+BUN,3094-0,Urea Nitrogen,mg/dL,4,4,0
+Creatinine,38483-4,Creatinine,mg/dL,6435,435,0
+Creatinine,2160-0,Creatinine [Mass/volume] in Serum or Plasma,mg/dL,480,60,0
+Creatinine,2160-0,Creatinine,mg/dL,4,4,0
+Glucose,2339-0,Glucose,mg/dL,6435,435,0
+Glucose,2345-7,Glucose [Mass/volume] in Serum or Plasma,mg/dL,480,60,0
+Glucose,2345-7,Glucose,mg/dL,4,4,0
+Potassium,6298-4,Potassium,mmol/L,6435,435,0
+Potassium,2823-3,Potassium [Moles/volume] in Serum or Plasma,mmol/L,480,60,0
+Potassium,2823-3,Potassium,mmol/L,4,4,0
+Sodium,2947-0,Sodium,mmol/L,6435,435,0
+Sodium,2951-2,Sodium [Moles/volume] in Serum or Plasma,mmol/L,480,60,0
+Sodium,2951-2,Sodium,mmol/L,4,4,0
+Total Bilirubin,1975-2,Bilirubin.total [Mass/volume] in Serum or Plasma,mg/dL,2239,201,0
+Total Bilirubin,42719-5,Total Bilirubin (Elevated),mg/dL,4,4,0
+eGFR,33914-3,Glomerular filtration rate/1.73 sq M.predicted,mL/min,2253,207,0
+eGFR,33914-3,Estimated Glomerular Filtration Rate,mL/min/{1.73_m2},2080,71,0

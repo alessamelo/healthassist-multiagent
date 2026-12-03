@@ -22,10 +22,11 @@
     },
     "egfr": {
       "system": "renal",
-      "aliases": ["egfr", "gfr", "estimated gfr", "glomerular filtration rate"],
+      "aliases": ["egfr", "gfr", "estimated gfr", "glomerular filtration rate",
+                  "estimated glomerular filtration rate"],
       "unit": "mL/min/1.73m2",
       "range": [60, null],
-      "conversions": {},
+      "conversions": {"ml/min": 1.0},
       "critical": {"low": 15},
       "source": "https://medlineplus.gov/lab-tests/glomerular-filtration-rate-gfr-test/"
     },

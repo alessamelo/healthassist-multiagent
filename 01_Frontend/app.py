@@ -33,6 +33,16 @@ st.set_page_config(
 
 load_css()
 
+
+@st.cache_resource(show_spinner=False)
+def _announce_version() -> None:
+    """Print once which code this server runs (helps when an old copy is still open)."""
+    print(f"HealthAssist frontend {config.FRONTEND_VERSION}\n  running from: {FRONTEND_DIR}",
+          flush=True)
+
+
+_announce_version()
+
 nav_logo = first_existing(config.NAV_LOGO_CANDIDATES)
 if nav_logo is not None:
     st.logo(str(nav_logo), size="large")

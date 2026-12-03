@@ -12,3 +12,6 @@ showSidebarNavigation = false
 
 [server]
 runOnSave = false
+# Fixed port: if an older HealthAssist is still running, Streamlit stops with
+# "Port 8501 is already in use" instead of silently starting on 8502.
+port = 8501

@@ -16,7 +16,8 @@ import sys
 import uuid
 
 workflow = importlib.import_module("03_Orchestrator.workflow")
-FollowUpAgent = importlib.import_module("02_Agents.follow_up_agent").FollowUpAgent
+_follow_up = importlib.import_module("02_Agents.follow_up_agent")
+FollowUpAgent = _follow_up.FollowUpAgent
 
 EXAMPLE_CASE = {   # synthetic
     "demographics": {"age": 58, "sex": "Male"},
@@ -51,9 +52,15 @@ def main() -> None:
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
     agent, session = FollowUpAgent(), uuid.uuid4().hex
+    context = _follow_up.build_report_context(state)
     print("\nAsk a question about the report (empty line to exit).")
     while question := input("> ").strip():
-        print(agent.ask(session, question, report))
+        try:
+            # The report context is stored with the first question of the session.
+            print(agent.ask(session, question,
+                            None if agent.has_context(session) else context))
+        except _follow_up.FollowUpError as exc:
+            print(f"[{exc.kind}] {exc.message}")
 
 
 if __name__ == "__main__":

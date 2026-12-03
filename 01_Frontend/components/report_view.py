@@ -1,10 +1,15 @@
 """
 Stage C - Clinical support report.
 
-Renders ONLY what the workflow returned. Each report section (config.py ->
-REPORT_SECTIONS) is filled from the first matching key in the returned state;
-sections without data are listed as "not returned" instead of being invented.
-Retrieved evidence is visually separated from AI-generated interpretation.
+Renders ONLY what the workflow returned, in plain language:
+  1. an "at a glance" overview (urgency, assessment area, abnormal values,
+     recommended professional, summary, warning signs),
+  2. one tab per topic (results and recommendations, laboratory values,
+     medical sources, patient information, how the report was made),
+  3. the follow-up chat with conversation memory, always visible below.
+The HTML of each part is built in components/report_sections.py. Outputs
+without a final report fall back to the generic section layout
+(config.py -> REPORT_SECTIONS); missing data is never invented.
 """
 
 import json
@@ -16,6 +21,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 import config
+from components import report_sections as sections
+from components.follow_up_chat import render_follow_up_chat
 from components.ui import callout, disclaimer, html, icon
 
 SCALARS = (str, int, float, bool)
@@ -35,6 +42,8 @@ BADGES = {
     "evidence": ("Retrieved evidence", "ha-badge-evidence"),
     "safety": ("Safety screening output", "ha-badge-safety"),
     "submitted": ("Submitted data", "ha-badge-submitted"),
+    "rules": ("Produced by fixed rules", "ha-badge-rules"),
+    "workflow": ("Workflow trace", "ha-badge-submitted"),
 }
 
 
@@ -266,11 +275,19 @@ def _print_button() -> None:
 # ---------------------------------------------------------------------------
 # MAIN
 # ---------------------------------------------------------------------------
-def render_report(result, payload: dict, finished_at: float | None,
-                  on_new, on_edit) -> None:
-    data = _flatten_result(result)
-    consumed: set[str] = set(config.REPORT_CONTAINER_KEYS)
+TAB_LABELS = ["Results and recommendations", "Laboratory values", "Medical sources",
+              "Patient information", "How this report was made"]
 
+
+def _card(key: str, icon_name: str, title: str, kind: str, body_html: str) -> None:
+    with st.container(key=key):
+        _section_header(icon_name, title, kind)
+        html(body_html)
+
+
+def render_report(result, payload: dict, finished_at: float | None,
+                  on_new, on_edit, report_id: str | None = None) -> None:
+    data = result if isinstance(result, dict) else {}
     generated = datetime.fromtimestamp(finished_at).strftime("%Y-%m-%d %H:%M") \
         if finished_at else ""
 
@@ -313,6 +330,56 @@ def render_report(result, payload: dict, finished_at: float | None,
             else json.dumps(reported_errors, default=str)
         callout(escape(msg), kind="warning",
                 title="The workflow reported the following issues")
+
+    if not isinstance(data.get("final_report"), dict):
+        _render_generic_report(result, payload)
+    else:
+        # 1. At a glance (always visible)
+        with st.container(key="ha_report_overview"):
+            html(sections.overview_html(data))
+            html('<p class="ha-ov-chat-hint">Questions about this report? Use '
+                 '<a href="#ha-followup">Ask a Follow-up Question</a> at the end of the page.</p>')
+
+        # 2. Details, one topic per tab
+        tabs = st.tabs(TAB_LABELS)
+        report = data["final_report"]
+        written_by = "agent" if report.get("generated_by") == "llm" else "rules"
+        with tabs[0]:
+            if report.get("route") not in ("EMERGENCY", "NEEDS_INFO"):
+                _card("ha_report_explanations", "report", "What the abnormal values can mean",
+                      written_by, sections.explanations_html(data))
+            _card("ha_report_recommendations", "recommendation",
+                  "Recommendations for professional evaluation", written_by,
+                  sections.recommendations_html(data))
+        with tabs[1]:
+            _card("ha_report_laboratory", "laboratory", "Laboratory values", "rules",
+                  sections.lab_table_html(data))
+        with tabs[2]:
+            _card("ha_report_evidence", "evidence", "Medical sources (MedlinePlus)",
+                  "evidence", sections.sources_html(data))
+        with tabs[3]:
+            _card("ha_report_patient", "patient", "Patient information", "submitted",
+                  sections.patient_html(data, payload))
+        with tabs[4]:
+            _card("ha_report_workflow", "agents", "How this report was made", "workflow",
+                  sections.workflow_html(data))
+            with st.expander("Complete workflow response (JSON)"):
+                st.json(result)
+
+    # 3. Follow-up questions about this report (conversation memory)
+    render_follow_up_chat(result, report_id or f"report-{finished_at}")
+
+    disclaimer()
+
+
+# ---------------------------------------------------------------------------
+# GENERIC FALLBACK (unexpected output shapes)
+# ---------------------------------------------------------------------------
+def _render_generic_report(result, payload: dict) -> None:
+    """Fallback for outputs without a final report: every returned key is shown
+    in the generic section layout (nothing is invented)."""
+    data = _flatten_result(result)
+    consumed: set[str] = set(config.REPORT_CONTAINER_KEYS)
 
     missing_sections = []
 
@@ -361,8 +428,3 @@ def render_report(result, payload: dict, finished_at: float | None,
                 {escape(", ".join(missing_sections))}.
             </div>
         """)
-
-    with st.expander("Complete workflow response (JSON)"):
-        st.json(result)
-
-    disclaimer()

@@ -51,6 +51,10 @@ In that case the router uses its rules and the report uses a simple template.
 healthassist-multiagent/
 ├── 00_Dataset_inspection/      dataset exploration notebook
 ├── 01_Frontend/                Streamlit interface (R13)
+│   ├── components/report_view.py      report page: overview, tabs, chat
+│   ├── components/report_sections.py  plain-language HTML of each report part
+│   ├── components/follow_up_chat.py   follow-up chat below the report
+│   └── services/follow_up_client.py   bridge to FollowUpAgent (thread_id, errors)
 ├── 02_Agents/                  one file per agent, in workflow order
 │   ├── input_validator_agent.py    checks the submitted data (no LLM)
 │   ├── patient_data_agent.py       organizes patient data; LLM extracts symptoms
@@ -60,7 +64,7 @@ healthassist-multiagent/
 │   ├── medical_retrieval_agent.py  RAG over MedlinePlus
 │   ├── report_writer_agent.py      LLM report + rule-based emergency / needs-info reports
 │   ├── evidence_checker.py         citation check of the retry loop
-│   ├── follow_up_agent.py          follow-up questions with memory
+│   ├── follow_up_agent.py          follow-up questions with memory (UI chat + CLI)
 │   └── prompts.py                  every ChatPromptTemplate
 ├── 03_Orchestrator/
 │   ├── state.py                typed shared state
@@ -112,7 +116,49 @@ START -> input_validator --invalid--> END
 | `emergency_report` / `needs_info_report` | Fixed reports, no LLM | – |
 
 After the report is ready, `FollowUpAgent` answers questions about it and remembers
-the conversation of each session (`thread_id`).
+the conversation of each session (`thread_id`). See
+[Follow-up Questions (Conversation Memory)](#follow-up-questions-conversation-memory).
+
+## Follow-up Questions (Conversation Memory)
+
+Below every generated report (after the tabs, above the medical disclaimer), the Streamlit
+app shows **Ask a Follow-up Question**; the overview at the top links to it.
+The user can ask several questions in a row (for example "What does a high creatinine
+value mean?" and then "And what should I do next?"); the assistant answers using the
+report and the previous turns of the same conversation. The CLI offers the same chat.
+
+How it works:
+
+- **One agent, one checkpointer.** The frontend reuses the existing `FollowUpAgent`
+  (`02_Agents/follow_up_agent.py`) and its LangGraph `InMemorySaver`. A single instance
+  is created per Streamlit process with `st.cache_resource`; no new memory is created per
+  question or rerun.
+- **One conversation per session and report.** `01_Frontend/services/follow_up_client.py`
+  stores a random `thread_id` in `st.session_state`. It survives Streamlit reruns, a new
+  assessment or resubmission starts a new conversation, and different browser sessions
+  never share a `thread_id`, so their histories are isolated.
+- **Report context stored once.** The first question sends a compact context built only
+  from the workflow output (final report, laboratory findings, urgency and red flags,
+  route, titles and URLs of the cited sources). The graph state keeps it for the
+  following turns, so it is not repeated in every message.
+- **History from the checkpointer.** The chat is redrawn from the stored messages on
+  every rerun, in chronological order and without duplicates.
+- **Errors.** Empty questions, Ollama not running, `HEALTHASSIST_USE_LLM=0`, and empty or
+  unusable answers are shown as a message under the chat; a failed turn is removed from
+  the conversation so no question is left without an answer.
+- **Safety.** The follow-up prompt only allows the report and the conversation as sources,
+  forbids diagnoses and prescriptions, and does not allow lowering the urgency level or
+  contradicting the safety warnings.
+
+Limitations:
+
+- `InMemorySaver` keeps conversations in RAM. They are lost when the Streamlit app (or
+  the CLI) restarts, and they are not shared between processes. A persistent
+  checkpointer (e.g. SQLite) would be needed to keep them.
+- Conversations are never deleted while the app runs, so memory use grows with the
+  number of sessions. This is acceptable for a local, single-user prototype.
+- Answers can only be as complete as the report: questions about information that is
+  not in the report are answered by saying so and suggesting a health professional.
 
 ## Course Requirements Map
 
@@ -123,7 +169,7 @@ the conversation of each session (`thread_id`).
 | R3 | Sequential LCEL chain | `prompt \| llm \| parser \| verifier/Pydantic` in the patient data, triage and report agents |
 | R4 | RunnableParallel (≥ 2 branches, combined) | `laboratory_agent.build_lab_analysis_chain`: 4 branches → `combine_results` |
 | R5 | Router with ≥ 3 routes | LangGraph conditional edge after `triage_router`: EMERGENCY, RENAL, HEPATIC, NEEDS_INFO |
-| R6 | Memory | `follow_up_agent.py`: LangGraph checkpointer (`InMemorySaver`), one history per `thread_id` |
+| R6 | Memory | `follow_up_agent.py`: LangGraph checkpointer (`InMemorySaver`), one history per `thread_id`; used by the Streamlit follow-up chat and the CLI |
 | R7 | StateGraph, typed state, ≥ 4 nodes, conditional edges, loop | `03_Orchestrator/`: 10 nodes, 3 conditional edges, `evidence_checker → report_writer` retry loop |
 | R8 | Tool use | `laboratory_service.py`: `check_reference_range`, `convert_units`, `calculate_egfr`; `retrieval_service.search_medlineplus` |
 | R9 | Structured output | Pydantic models in `04_Schemas/`; Ollama JSON-schema output + `JsonOutputParser` |
@@ -163,10 +209,31 @@ The frontend calls the compiled `graph` from `03_Orchestrator/workflow.py` with
 
 - **Validation fails or a node errors:** the state contains `response` (a `WorkflowResponse`),
   and the frontend shows the validation screen.
-- **The report is produced:** the state keys match the report sections. These are
-  `patient_summary`, `laboratory_analysis`, `retrieved_evidence`, `safety_screening`, and
-  `final_report` → `clinical_integration`, `explanations`, `recommendations`. The triage
-  decision appears under "Additional Workflow Output".
+- **The report is produced:** the report page reads `final_report`, `laboratory_analysis`,
+  `safety_screening`, `triage`, `retrieved_evidence`, `patient_summary`, `validation` and
+  `evidence_check` from the final state and shows them as described below.
+
+### Report page
+
+1. **At a glance** (always visible): urgency level with its meaning (emergency: seek care
+   now; prompt: see a doctor within a few days; routine: discuss at the next appointment),
+   assessment area, number of values outside the range, recommended professional,
+   warning signs and the summary.
+2. **Tabs**, one topic each:
+   - *Results and recommendations*: each explanation with links to its MedlinePlus sources,
+     next steps and missing information;
+   - *Laboratory values*: table with value, reference range, High/Low/Normal and how far
+     outside the range; tests that are not interpreted are listed separately;
+   - *Medical sources*: the retrieved passages, which explanation cites each one, and the
+     passage text on demand;
+   - *Patient information*: submitted data and the symptoms identified in the description;
+   - *How this report was made*: validation, route and who decided it, retrieval, report
+     generation, citation check, and the complete JSON.
+3. **Ask a Follow-up Question**: the chat, always visible below the tabs (see above).
+
+"Print report" prints every tab one after the other (the chat input is left out).
+Outputs without a `final_report` fall back to the generic section layout
+(`config.REPORT_SECTIONS`).
 
 ## Disclaimer
 

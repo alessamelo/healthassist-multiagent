@@ -15,6 +15,7 @@ The rule table (ranges, units, critical thresholds) lives in
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -39,13 +40,25 @@ def normalize_unit(unit: str) -> str:
             .replace("²", "2"))
 
 
+def _name_candidates(name: str) -> list:
+    """'Estimated GFR (eGFR)' -> ['estimated gfr (egfr)', 'estimated gfr', 'egfr'].
+    Lab reports often add the abbreviation in parentheses."""
+    clean = " ".join(name.lower().strip().split())
+    candidates = [clean]
+    match = re.fullmatch(r"(.+?)\s*\((.+)\)", clean)
+    if match:
+        candidates += [match.group(1).strip(), match.group(2).strip()]
+    return candidates
+
+
 def find_test(name: str) -> Optional[str]:
     """Return the catalog key of a test name (e.g. 'Serum Creatinine' -> 'creatinine'),
     or None if the test is not one of the 10 tests in scope."""
-    clean = name.lower().strip()
-    for key, info in load_rules()["tests"].items():
-        if clean in info["aliases"]:
-            return key
+    tests = load_rules()["tests"]
+    for candidate in _name_candidates(name):
+        for key, info in tests.items():
+            if candidate in info["aliases"]:
+                return key
     return None
 
 

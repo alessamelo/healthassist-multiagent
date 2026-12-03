@@ -12,6 +12,8 @@ Fill in the last column for every entry: what the team reviewed, changed or reje
 
 | 2026-12-01 | Claude Code | Revised proposal (`proposal/Proposal_v2.md`) after the instructor's feedback: scope reduced to renal + hepatic, single synthetic dataset, lab interpretation and urgency triage instead of diagnosis, 4 named routes | _to complete_ |
 | 2026-12-01 | Claude Code | Phase 3 backend: lab tools and rule table, MedlinePlus download + ChromaDB RAG, laboratory agent (RunnableParallel), safety screener, triage router (4 routes, 3 prompting strategies), report writer, evidence checker (retry loop), follow-up agent (memory), new 10-node LangGraph workflow, CLI, tests, README | _to complete_ |
+| 2026-12-02 | Claude (Cowork) | Follow-up chat in the Streamlit report view reusing `FollowUpAgent` and its `InMemorySaver` (session `thread_id`, report context stored once, error handling, stricter follow-up prompt), tests, README section | _to complete_ |
+| 2026-12-02 | Claude (Cowork) | Report page redesign (overview, tabs, readable tables and source cards, print of all tabs), chat always visible below the tabs, recognition of test names with an abbreviation in parentheses and eGFR in mL/min, tests, `CHANGES.md` | _to complete_ |
 
 ## Notes
 

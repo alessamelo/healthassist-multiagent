@@ -16,6 +16,9 @@ from pathlib import Path
 FRONTEND_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = FRONTEND_DIR.parent
 
+# Shown in the footer and printed in the terminal, to confirm which code is running.
+FRONTEND_VERSION = "2.0 (2026-12-02): report overview, tabs and follow-up chat"
+
 ASSETS_DIR = FRONTEND_DIR / "assets"
 ICONS_DIR = ASSETS_DIR / "icons"
 STYLES_DIR = FRONTEND_DIR / "styles"

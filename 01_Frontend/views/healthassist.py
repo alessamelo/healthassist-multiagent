@@ -183,7 +183,8 @@ def render_healthassist() -> None:
                                      on_retry=_retry)
         else:
             render_report(job.result, payload, job.finished_at,
-                          on_new=_new_assessment, on_edit=_edit_and_resubmit)
+                          on_new=_new_assessment, on_edit=_edit_and_resubmit,
+                          report_id=job.id)
 
     if step in ("patient", "laboratory", "review"):
         disclaimer()

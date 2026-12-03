@@ -12,7 +12,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from config import ICONS_DIR
+from config import FRONTEND_VERSION, ICONS_DIR
 
 _MIME = {
     ".png": "image/png",
@@ -124,9 +124,10 @@ def disclaimer() -> None:
 
 
 def footer() -> None:
-    html("""
+    html(f"""
         <div class="ha-footer">
             <span>HealthAssist &middot; Multi-Agent Clinical Support System</span>
-            <span>Academic project &middot; Not a medical device</span>
+            <span>Academic project &middot; Not a medical device
+            &middot; Frontend {escape(FRONTEND_VERSION)}</span>
         </div>
     """)

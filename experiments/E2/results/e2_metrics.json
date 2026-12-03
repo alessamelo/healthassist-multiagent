@@ -1,0 +1,629 @@
+{
+  "metadata": {
+    "experiment": "E2",
+    "smoke_run": false,
+    "started_at_utc": "2026-12-03T05:46:56+00:00",
+    "test_set_path": "experiments\\test_cases.json",
+    "test_set_sha256": "0bd32d3b5c79906206be3f3bd3a9575edda30e2d7ac6ea8555ed8d586d260961",
+    "repository_commit": "7e6bbb2b1c8a1f8869bd2fb05f2b4a6a18dbc678",
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "langchain-core": "1.8.5",
+      "langchain-ollama": "1.2.0",
+      "langgraph": "1.2.24",
+      "ollama": "0.6.3",
+      "pydantic": "2.14.4",
+      "chromadb": "1.5.9",
+      "pandas": "3.1.2",
+      "matplotlib": "3.11.2"
+    },
+    "configured_models": {
+      "small": "qwen2.5:3b",
+      "large": "qwen2.5:7b",
+      "embedding": "nomic-embed-text"
+    },
+    "global_seed": 42,
+    "node": "triage_router",
+    "strategies": [
+      "zero_shot",
+      "few_shot",
+      "cot"
+    ],
+    "cases": [
+      "TC01",
+      "TC02",
+      "TC03",
+      "TC04",
+      "TC05",
+      "TC06",
+      "TC07",
+      "TC08",
+      "TC09",
+      "TC10",
+      "TC11",
+      "TC12",
+      "TC13",
+      "TC14",
+      "TC15",
+      "TC16",
+      "TC17",
+      "TC18",
+      "TC19",
+      "TC20",
+      "TC21"
+    ],
+    "options": [
+      {
+        "strategy": "zero_shot",
+        "model": "qwen2.5:3b",
+        "temperature": 0.1,
+        "top_p": 0.9,
+        "top_k": 20,
+        "num_predict": 1024,
+        "seed": 42
+      },
+      {
+        "strategy": "few_shot",
+        "model": "qwen2.5:3b",
+        "temperature": 0.1,
+        "top_p": 0.9,
+        "top_k": 20,
+        "num_predict": 1024,
+        "seed": 42
+      },
+      {
+        "strategy": "cot",
+        "model": "qwen2.5:3b",
+        "temperature": 0.1,
+        "top_p": 0.9,
+        "top_k": 20,
+        "num_predict": 1024,
+        "seed": 42
+      }
+    ],
+    "model_info": {
+      "small": {
+        "name": "qwen2.5:3b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "3.1B",
+          "quantization_level": "Q4_K_M"
+        },
+        "modelfile_parameters": "",
+        "capabilities": [
+          "completion",
+          "tools"
+        ],
+        "error": null
+      }
+    },
+    "case_text_mismatches": [],
+    "total_runtime_s": 44.55566069998895,
+    "finished_at_utc": "2026-12-03T05:47:41+00:00"
+  },
+  "metrics": {
+    "zero_shot": {
+      "n_predictions": 21,
+      "llm": {
+        "accuracy": 0.6666666666666666,
+        "macro_f1": 0.6065934065934067,
+        "per_route": {
+          "RENAL": {
+            "precision": 0.625,
+            "recall": 1.0,
+            "f1": 0.7692307692307693,
+            "support": 5
+          },
+          "HEPATIC": {
+            "precision": 1.0,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857,
+            "support": 6
+          },
+          "EMERGENCY": {
+            "precision": 0.6666666666666666,
+            "recall": 0.5,
+            "f1": 0.5714285714285715,
+            "support": 4
+          },
+          "NEEDS_INFO": {
+            "precision": 0.6666666666666666,
+            "recall": 1.0,
+            "f1": 0.8,
+            "support": 6
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "RENAL",
+            "HEPATIC",
+            "EMERGENCY",
+            "NEEDS_INFO",
+            "INVALID"
+          ],
+          "matrix": [
+            [
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              2,
+              2,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "guarded": {
+        "accuracy": 0.8095238095238095,
+        "macro_f1": 0.7895299145299146,
+        "per_route": {
+          "RENAL": {
+            "precision": 0.625,
+            "recall": 1.0,
+            "f1": 0.7692307692307693,
+            "support": 5
+          },
+          "HEPATIC": {
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5,
+            "support": 6
+          },
+          "EMERGENCY": {
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.888888888888889,
+            "support": 4
+          },
+          "NEEDS_INFO": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "RENAL",
+            "HEPATIC",
+            "EMERGENCY",
+            "NEEDS_INFO",
+            "INVALID"
+          ],
+          "matrix": [
+            [
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              2,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "invalid_output_rate": 0.0,
+      "first_try_invalid_rate": 0.0,
+      "latency_mean_s": 0.5602199190484715,
+      "latency_std_s": 1.1977846390281348,
+      "llm_calls_mean": 1.0,
+      "model": "qwen2.5:3b",
+      "temperature": 0.1,
+      "top_p": 0.9,
+      "top_k": 20,
+      "seed": 42,
+      "errors_by_case": {
+        "TC06": "NEEDS_INFO",
+        "TC07": "RENAL",
+        "TC13": "NEEDS_INFO",
+        "TC14": "NEEDS_INFO",
+        "TC15": "RENAL",
+        "TC18": "RENAL",
+        "TC21": "EMERGENCY"
+      }
+    },
+    "few_shot": {
+      "n_predictions": 21,
+      "llm": {
+        "accuracy": 0.6190476190476191,
+        "macro_f1": 0.5028280542986425,
+        "per_route": {
+          "RENAL": {
+            "precision": 0.4166666666666667,
+            "recall": 1.0,
+            "f1": 0.5882352941176471,
+            "support": 5
+          },
+          "HEPATIC": {
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "f1": 0.5,
+            "support": 6
+          },
+          "EMERGENCY": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 4
+          },
+          "NEEDS_INFO": {
+            "precision": 0.8571428571428571,
+            "recall": 1.0,
+            "f1": 0.923076923076923,
+            "support": 6
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "RENAL",
+            "HEPATIC",
+            "EMERGENCY",
+            "NEEDS_INFO",
+            "INVALID"
+          ],
+          "matrix": [
+            [
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              2,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "guarded": {
+        "accuracy": 0.8571428571428571,
+        "macro_f1": 0.858974358974359,
+        "per_route": {
+          "RENAL": {
+            "precision": 0.625,
+            "recall": 1.0,
+            "f1": 0.7692307692307693,
+            "support": 5
+          },
+          "HEPATIC": {
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666,
+            "support": 6
+          },
+          "EMERGENCY": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          "NEEDS_INFO": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "RENAL",
+            "HEPATIC",
+            "EMERGENCY",
+            "NEEDS_INFO",
+            "INVALID"
+          ],
+          "matrix": [
+            [
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "invalid_output_rate": 0.0,
+      "first_try_invalid_rate": 0.0,
+      "latency_mean_s": 0.38030446666553397,
+      "latency_std_s": 0.5178716271007682,
+      "llm_calls_mean": 1.0,
+      "model": "qwen2.5:3b",
+      "temperature": 0.1,
+      "top_p": 0.9,
+      "top_k": 20,
+      "seed": 42,
+      "errors_by_case": {
+        "TC05": "RENAL",
+        "TC07": "RENAL",
+        "TC11": "RENAL",
+        "TC12": "RENAL",
+        "TC13": "NEEDS_INFO",
+        "TC14": "RENAL",
+        "TC15": "RENAL",
+        "TC18": "RENAL"
+      }
+    },
+    "cot": {
+      "n_predictions": 21,
+      "llm": {
+        "accuracy": 0.9523809523809523,
+        "macro_f1": 0.945054945054945,
+        "per_route": {
+          "RENAL": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "HEPATIC": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          },
+          "EMERGENCY": {
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571428571428571,
+            "support": 4
+          },
+          "NEEDS_INFO": {
+            "precision": 0.8571428571428571,
+            "recall": 1.0,
+            "f1": 0.923076923076923,
+            "support": 6
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "RENAL",
+            "HEPATIC",
+            "EMERGENCY",
+            "NEEDS_INFO",
+            "INVALID"
+          ],
+          "matrix": [
+            [
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              6,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              3,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "guarded": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "per_route": {
+          "RENAL": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "HEPATIC": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          },
+          "EMERGENCY": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          "NEEDS_INFO": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          }
+        },
+        "confusion_matrix": {
+          "labels": [
+            "RENAL",
+            "HEPATIC",
+            "EMERGENCY",
+            "NEEDS_INFO",
+            "INVALID"
+          ],
+          "matrix": [
+            [
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              6,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      "invalid_output_rate": 0.0,
+      "first_try_invalid_rate": 0.0,
+      "latency_mean_s": 1.1053949523789233,
+      "latency_std_s": 0.6563713914617983,
+      "llm_calls_mean": 1.0,
+      "model": "qwen2.5:3b",
+      "temperature": 0.1,
+      "top_p": 0.9,
+      "top_k": 20,
+      "seed": 42,
+      "errors_by_case": {
+        "TC13": "NEEDS_INFO"
+      }
+    }
+  }
+}

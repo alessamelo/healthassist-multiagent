@@ -1,0 +1,501 @@
+{
+  "metadata": {
+    "experiment": "E1",
+    "smoke_run": false,
+    "started_at_utc": "2026-12-03T05:24:49+00:00",
+    "test_set_path": "experiments\\test_cases.json",
+    "test_set_sha256": "0bd32d3b5c79906206be3f3bd3a9575edda30e2d7ac6ea8555ed8d586d260961",
+    "repository_commit": "7e6bbb2b1c8a1f8869bd2fb05f2b4a6a18dbc678",
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "langchain-core": "1.8.5",
+      "langchain-ollama": "1.2.0",
+      "langgraph": "1.2.24",
+      "ollama": "0.6.3",
+      "pydantic": "2.14.4",
+      "chromadb": "1.5.9",
+      "pandas": "3.1.2",
+      "matplotlib": "3.11.2"
+    },
+    "configured_models": {
+      "small": "qwen2.5:3b",
+      "large": "qwen2.5:7b",
+      "embedding": "nomic-embed-text"
+    },
+    "global_seed": 42,
+    "node": "report_writer",
+    "configs": [
+      "deterministic",
+      "balanced",
+      "creative"
+    ],
+    "n_runs": 3,
+    "cases": [
+      "TC01",
+      "TC02",
+      "TC03",
+      "TC04",
+      "TC05",
+      "TC06",
+      "TC07",
+      "TC15",
+      "TC18",
+      "TC21"
+    ],
+    "preset_options": [
+      {
+        "preset": "deterministic",
+        "model": "qwen2.5:7b",
+        "temperature": 0.1,
+        "top_p": 0.9,
+        "top_k": 20,
+        "num_predict": 1024,
+        "seed": null
+      },
+      {
+        "preset": "balanced",
+        "model": "qwen2.5:7b",
+        "temperature": 0.6,
+        "top_p": 0.9,
+        "top_k": 40,
+        "num_predict": 1024,
+        "seed": null
+      },
+      {
+        "preset": "creative",
+        "model": "qwen2.5:7b",
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 100,
+        "num_predict": 1024,
+        "seed": null
+      }
+    ],
+    "model_info": {
+      "large": {
+        "name": "qwen2.5:7b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M"
+        },
+        "modelfile_parameters": "",
+        "capabilities": [
+          "completion",
+          "tools"
+        ],
+        "error": null
+      }
+    },
+    "evidence_per_case": {
+      "TC01": [
+        "S1 Creatinine Test",
+        "S2 Creatinine Test",
+        "S3 Creatinine Test",
+        "S4 Creatinine Test"
+      ],
+      "TC02": [
+        "S1 Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+        "S2 Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+        "S3 Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+        "S4 Estimated Glomerular Filtration Rate (eGFR) and GFR Tests"
+      ],
+      "TC03": [
+        "S1 Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+        "S2 Creatinine Test",
+        "S3 Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+        "S4 Estimated Glomerular Filtration Rate (eGFR) and GFR Tests"
+      ],
+      "TC04": [
+        "S1 Creatinine Test",
+        "S2 Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+        "S3 Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+        "S4 Estimated Glomerular Filtration Rate (eGFR) and GFR Tests"
+      ],
+      "TC05": [
+        "S1 AST Test",
+        "S2 AST Test",
+        "S3 AST Test",
+        "S4 AST Test"
+      ],
+      "TC06": [
+        "S1 AST Test",
+        "S2 ALT Blood Test",
+        "S3 ALT Blood Test",
+        "S4 ALT Blood Test"
+      ],
+      "TC07": [
+        "S1 Jaundice",
+        "S2 Bilirubin Blood Test",
+        "S3 AST Test",
+        "S4 ALT Blood Test"
+      ],
+      "TC15": [
+        "S1 AST Test",
+        "S2 ALT Blood Test",
+        "S3 ALT Blood Test",
+        "S4 Bilirubin Blood Test"
+      ],
+      "TC18": [
+        "S1 AST Test",
+        "S2 ALT Blood Test",
+        "S3 ALT Blood Test",
+        "S4 ALT Blood Test"
+      ],
+      "TC21": [
+        "S1 ALT Blood Test",
+        "S2 AST Test",
+        "S3 Bilirubin Blood Test",
+        "S4 ALT Blood Test"
+      ]
+    },
+    "total_runtime_s": 802.4012363999791,
+    "finished_at_utc": "2026-12-03T05:38:50+00:00"
+  },
+  "aggregated": [
+    {
+      "config": "deterministic",
+      "temperature": 0.1,
+      "top_p": 0.9,
+      "top_k": 20,
+      "model": "qwen2.5:7b",
+      "n_runs": 30,
+      "n_errors": 0,
+      "valid_output_rate": 1.0,
+      "quality_mean": 1.0,
+      "quality_std": 0.0,
+      "citation_pass_rate": 1.0,
+      "coverage_mean": 1.0,
+      "precision_mean": 1.0,
+      "explanations_mean": 2.0,
+      "text_similarity_mean": 0.7180617103189089,
+      "finding_jaccard_mean": 1.0,
+      "quality_std_within_case": 0.0,
+      "latency_mean_s": 8.820945963333362,
+      "latency_std_s": 2.0397706138591216,
+      "llm_calls_mean": 1.0
+    },
+    {
+      "config": "balanced",
+      "temperature": 0.6,
+      "top_p": 0.9,
+      "top_k": 40,
+      "model": "qwen2.5:7b",
+      "n_runs": 30,
+      "n_errors": 0,
+      "valid_output_rate": 1.0,
+      "quality_mean": 0.9833333333333333,
+      "quality_std": 0.06709631665607481,
+      "citation_pass_rate": 0.9666666666666667,
+      "coverage_mean": 1.0,
+      "precision_mean": 0.9833333333333333,
+      "explanations_mean": 2.033333333333333,
+      "text_similarity_mean": 0.3502926369822058,
+      "finding_jaccard_mean": 1.0,
+      "quality_std_within_case": 0.023570226039551584,
+      "latency_mean_s": 8.143115426667888,
+      "latency_std_s": 1.3560252034059634,
+      "llm_calls_mean": 1.0
+    },
+    {
+      "config": "creative",
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 100,
+      "model": "qwen2.5:7b",
+      "n_runs": 30,
+      "n_errors": 0,
+      "valid_output_rate": 1.0,
+      "quality_mean": 0.9944444444444444,
+      "quality_std": 0.03042903097250922,
+      "citation_pass_rate": 1.0,
+      "coverage_mean": 1.0,
+      "precision_mean": 0.9833333333333333,
+      "explanations_mean": 2.1333333333333333,
+      "text_similarity_mean": 0.30664732765063424,
+      "finding_jaccard_mean": 1.0,
+      "quality_std_within_case": 0.00785674201318386,
+      "latency_mean_s": 8.326237416667087,
+      "latency_std_s": 1.3715927619031985,
+      "llm_calls_mean": 1.0
+    }
+  ],
+  "consistency": [
+    {
+      "case_id": "TC01",
+      "config": "balanced",
+      "n_runs": 3,
+      "text_similarity": 0.3741501216157673,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.15713484026367724,
+      "citation_agreement": 0
+    },
+    {
+      "case_id": "TC01",
+      "config": "creative",
+      "n_runs": 3,
+      "text_similarity": 0.4290450770513205,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC01",
+      "config": "deterministic",
+      "n_runs": 3,
+      "text_similarity": 0.7035234923770064,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC02",
+      "config": "balanced",
+      "n_runs": 3,
+      "text_similarity": 0.25287142777440796,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0785674201318386,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC02",
+      "config": "creative",
+      "n_runs": 3,
+      "text_similarity": 0.31395990518853445,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0785674201318386,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC02",
+      "config": "deterministic",
+      "n_runs": 3,
+      "text_similarity": 0.4054597289155452,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC03",
+      "config": "balanced",
+      "n_runs": 3,
+      "text_similarity": 0.28393155986748225,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC03",
+      "config": "creative",
+      "n_runs": 3,
+      "text_similarity": 0.21567657353475309,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC03",
+      "config": "deterministic",
+      "n_runs": 3,
+      "text_similarity": 0.8852901156685573,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC04",
+      "config": "balanced",
+      "n_runs": 3,
+      "text_similarity": 0.3148287295240743,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC04",
+      "config": "creative",
+      "n_runs": 3,
+      "text_similarity": 0.25774798461520143,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC04",
+      "config": "deterministic",
+      "n_runs": 3,
+      "text_similarity": 0.75913932091919,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC05",
+      "config": "balanced",
+      "n_runs": 3,
+      "text_similarity": 0.3592182286030563,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC05",
+      "config": "creative",
+      "n_runs": 3,
+      "text_similarity": 0.3749885120852863,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC05",
+      "config": "deterministic",
+      "n_runs": 3,
+      "text_similarity": 0.7133881813790244,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC06",
+      "config": "balanced",
+      "n_runs": 3,
+      "text_similarity": 0.3874561222175297,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC06",
+      "config": "creative",
+      "n_runs": 3,
+      "text_similarity": 0.2666500011554085,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC06",
+      "config": "deterministic",
+      "n_runs": 3,
+      "text_similarity": 0.7301688175152375,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC07",
+      "config": "balanced",
+      "n_runs": 3,
+      "text_similarity": 0.35345200089253775,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC07",
+      "config": "creative",
+      "n_runs": 3,
+      "text_similarity": 0.30875801828138183,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC07",
+      "config": "deterministic",
+      "n_runs": 3,
+      "text_similarity": 0.6928826969878149,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC15",
+      "config": "balanced",
+      "n_runs": 3,
+      "text_similarity": 0.35748810303069134,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC15",
+      "config": "creative",
+      "n_runs": 3,
+      "text_similarity": 0.20628087696857847,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC15",
+      "config": "deterministic",
+      "n_runs": 3,
+      "text_similarity": 0.8970017636684303,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC18",
+      "config": "balanced",
+      "n_runs": 3,
+      "text_similarity": 0.39784826211186225,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC18",
+      "config": "creative",
+      "n_runs": 3,
+      "text_similarity": 0.2992026341670565,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC18",
+      "config": "deterministic",
+      "n_runs": 3,
+      "text_similarity": 0.6166633671549562,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC21",
+      "config": "balanced",
+      "n_runs": 3,
+      "text_similarity": 0.42168181418464884,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC21",
+      "config": "creative",
+      "n_runs": 3,
+      "text_similarity": 0.3941636934588216,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    },
+    {
+      "case_id": "TC21",
+      "config": "deterministic",
+      "n_runs": 3,
+      "text_similarity": 0.7770996186033269,
+      "finding_jaccard": 1.0,
+      "quality_std": 0.0,
+      "citation_agreement": 1
+    }
+  ]
+}

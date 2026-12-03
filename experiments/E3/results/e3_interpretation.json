@@ -1,0 +1,3 @@
+{
+  "summary": "- Success: A 86% vs B 86%; citation pass (final): A 100% vs B 100%; first attempt A 100% vs B 100%.\n- Retry used in 0% of the report cases of A; it recovered n/a of them.\n- Cost: LLM calls per case A 2.19 vs B 2.19; latency A 8.4 s vs B 7.9 s (report cases: 15.7 s vs 15.9 s).\n- Route/urgency: A 86%/100% vs B 86%/100% (expected equal: the loop is after triage).\n- No first draft failed the evidence check in this run, so the loop had nothing to correct: A and B are equivalent here, and the benefit of the loop cannot be measured on this test set without more repeats."
+}

@@ -1,0 +1,5 @@
+{
+  "selected_preset": "deterministic",
+  "production_preset": "balanced",
+  "summary": "- Selected by the pre-defined rule: **deterministic** (production uses **balanced**).\n- deterministic: quality 1.00 (+-0.00), citation pass 100%, text similarity 0.72, latency 8.8 s (+-2.0).\n- balanced: quality 0.98 (+-0.07), citation pass 97%, text similarity 0.35, latency 8.1 s (+-1.4).\n- creative: quality 0.99 (+-0.03), citation pass 100%, text similarity 0.31, latency 8.3 s (+-1.4).\n- The production choice is NOT the preset selected by the rule; discuss whether the difference is larger than the run-to-run spread before changing it by these measurements."
+}

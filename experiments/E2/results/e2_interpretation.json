@@ -1,0 +1,3 @@
+{
+  "summary": "- zero_shot: accuracy 67%, macro-F1 0.61, invalid 0%, latency 0.6 s; with the production guard: accuracy 81%.\n- few_shot: accuracy 62%, macro-F1 0.50, invalid 0%, latency 0.4 s; with the production guard: accuracy 86%.\n- cot: accuracy 95%, macro-F1 0.95, invalid 0%, latency 1.1 s; with the production guard: accuracy 100%.\n- few_shot vs zero_shot: accuracy -5%, latency x0.7; cases fixed: ['TC06', 'TC21']; cases broken: ['TC05', 'TC11', 'TC12'].\n- cot vs zero_shot: accuracy +29%, latency x2.0; cases fixed: ['TC06', 'TC07', 'TC14', 'TC15', 'TC18', 'TC21']; cases broken: none.\n- One case = 5% of accuracy: differences of one or two cases are within noise for this test-set size."
+}

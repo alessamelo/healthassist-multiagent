@@ -1,0 +1,175 @@
+{
+  "metadata": {
+    "experiment": "E3",
+    "smoke_run": false,
+    "started_at_utc": "2026-12-03T05:56:57+00:00",
+    "test_set_path": "experiments\\test_cases.json",
+    "test_set_sha256": "0bd32d3b5c79906206be3f3bd3a9575edda30e2d7ac6ea8555ed8d586d260961",
+    "repository_commit": "7e6bbb2b1c8a1f8869bd2fb05f2b4a6a18dbc678",
+    "python": "3.13.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "langchain-core": "1.8.5",
+      "langchain-ollama": "1.2.0",
+      "langgraph": "1.2.24",
+      "ollama": "0.6.3",
+      "pydantic": "2.14.4",
+      "chromadb": "1.5.9",
+      "pandas": "3.1.2",
+      "matplotlib": "3.11.2"
+    },
+    "configured_models": {
+      "small": "qwen2.5:3b",
+      "large": "qwen2.5:7b",
+      "embedding": "nomic-embed-text"
+    },
+    "global_seed": 42,
+    "conditions": {
+      "A_full_retry": "production (2)",
+      "B_no_retry": 1
+    },
+    "cases": [
+      "TC01",
+      "TC02",
+      "TC03",
+      "TC04",
+      "TC05",
+      "TC06",
+      "TC07",
+      "TC08",
+      "TC09",
+      "TC10",
+      "TC11",
+      "TC12",
+      "TC13",
+      "TC14",
+      "TC15",
+      "TC16",
+      "TC17",
+      "TC18",
+      "TC19",
+      "TC20",
+      "TC21"
+    ],
+    "n_repeats": 1,
+    "options": [
+      {
+        "agent": "patient_agent",
+        "model": "qwen2.5:3b",
+        "temperature": 0.1,
+        "top_p": 0.9,
+        "top_k": 20,
+        "num_predict": 1024,
+        "seed": 42
+      },
+      {
+        "agent": "router",
+        "model": "qwen2.5:3b",
+        "temperature": 0.1,
+        "top_p": 0.9,
+        "top_k": 20,
+        "num_predict": 1024,
+        "seed": 42
+      },
+      {
+        "agent": "writer",
+        "model": "qwen2.5:7b",
+        "temperature": 0.6,
+        "top_p": 0.9,
+        "top_k": 40,
+        "num_predict": 1024,
+        "seed": 42
+      }
+    ],
+    "model_info": {
+      "small": {
+        "name": "qwen2.5:3b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "3.1B",
+          "quantization_level": "Q4_K_M"
+        },
+        "modelfile_parameters": "",
+        "capabilities": [
+          "completion",
+          "tools"
+        ],
+        "error": null
+      },
+      "large": {
+        "name": "qwen2.5:7b",
+        "details": {
+          "parent_model": "",
+          "format": "gguf",
+          "family": "qwen2",
+          "families": [
+            "qwen2"
+          ],
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M"
+        },
+        "modelfile_parameters": "",
+        "capabilities": [
+          "completion",
+          "tools"
+        ],
+        "error": null
+      }
+    },
+    "total_runtime_s": 344.3021119000041,
+    "finished_at_utc": "2026-12-03T06:02:41+00:00"
+  },
+  "metrics": {
+    "A_full_retry": {
+      "n_runs": 21,
+      "n_report_cases": 10,
+      "success_rate": 0.8571428571428571,
+      "route_correct_rate": 0.8571428571428571,
+      "urgency_correct_rate": 1.0,
+      "validation_correct_rate": 1.0,
+      "citation_pass_rate": 1.0,
+      "first_attempt_citation_pass_rate": 1.0,
+      "retry_frequency": 0.0,
+      "recovery_rate_after_retry": null,
+      "llm_calls_mean": 2.1904761904761907,
+      "llm_calls_mean_report_cases": 3.0,
+      "latency_mean_s": 8.401662671429914,
+      "latency_std_s": 7.709609450542135,
+      "latency_mean_report_cases_s": 15.700339900003746,
+      "n_exceptions": 0,
+      "failed_cases": [
+        "TC07",
+        "TC15",
+        "TC18"
+      ]
+    },
+    "B_no_retry": {
+      "n_runs": 21,
+      "n_report_cases": 10,
+      "success_rate": 0.8571428571428571,
+      "route_correct_rate": 0.8571428571428571,
+      "urgency_correct_rate": 1.0,
+      "validation_correct_rate": 1.0,
+      "citation_pass_rate": 1.0,
+      "first_attempt_citation_pass_rate": 1.0,
+      "retry_frequency": 0.0,
+      "recovery_rate_after_retry": null,
+      "llm_calls_mean": 2.1904761904761907,
+      "llm_calls_mean_report_cases": 3.0,
+      "latency_mean_s": 7.901892709520845,
+      "latency_std_s": 7.902335450856567,
+      "latency_mean_report_cases_s": 15.91603823999758,
+      "n_exceptions": 0,
+      "failed_cases": [
+        "TC07",
+        "TC15",
+        "TC18"
+      ]
+    }
+  }
+}
